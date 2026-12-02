@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../application/cubits/merchant_kyc_cubit.dart';
 import '../../infrastructure/core/injector.dart';
+import 'merchant_store_dashboard_page.dart';
 
 class MerchantKycPage extends StatefulWidget {
   const MerchantKycPage({super.key});
@@ -46,7 +47,11 @@ class _MerchantKycPageState extends State<MerchantKycPage> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('KYC đã hoàn tất')),
                       );
-                      Navigator.of(context).pop();
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MerchantStoreDashboardPage(),
+                        ),
+                      );
                     }
                   },
                   builder: (context, state) => Column(
@@ -70,7 +75,7 @@ class _MerchantKycPageState extends State<MerchantKycPage> {
                       const SizedBox(height: 12),
                       ValueListenableBuilder<String>(
                         valueListenable: gender,
-                        builder: (_, value, __) => SegmentedButton<String>(
+                        builder: (_, value, _) => SegmentedButton<String>(
                           segments: const [
                             ButtonSegment(value: 'male', label: Text('Nam')),
                             ButtonSegment(value: 'female', label: Text('Nữ')),

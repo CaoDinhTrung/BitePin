@@ -6,30 +6,30 @@ import (
 )
 
 type User struct {
-	ID            string
-	Role          string
-	Email         string
-	PhoneEncrypted string
-	AuthProvider  string
+	ID              string
+	Role            string
+	Email           string
+	PhoneEncrypted  string
+	AuthProvider    string
 	ProviderSubject string
-	KYCCompleted  bool
-	CreatedAt     time.Time
+	KYCCompleted    bool
+	CreatedAt       time.Time
 }
 
 type Identity struct {
-	Provider  string
-	Subject   string
-	Email     string
-	Phone     string
+	Provider string
+	Subject  string
+	Email    string
+	Phone    string
 }
 
 type Tokens struct {
-	AccessToken   string `json:"access_token"`
-	RefreshToken  string `json:"refresh_token"`
-	ExpiresIn     int    `json:"expires_in"`
-	TokenType     string `json:"token_type"`
-	Role          string `json:"role,omitempty"`
-	KYCCompleted  bool   `json:"is_kyc_completed"`
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+	ExpiresIn    int    `json:"expires_in"`
+	TokenType    string `json:"token_type"`
+	Role         string `json:"role,omitempty"`
+	KYCCompleted bool   `json:"is_kyc_completed"`
 }
 
 type Repository interface {

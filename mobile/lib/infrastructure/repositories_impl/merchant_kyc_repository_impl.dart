@@ -20,18 +20,19 @@ class MerchantKycRepositoryImpl
     required String phone,
     required int birthYear,
     required String permanentAddress,
-  }) => handleRemote(() async {
-    final response = await _api.submitKyc({
+  }) => handleApi(
+    call: () async => (await _api.submitKyc({
       'full_name': fullName,
       'gender': gender,
       'phone': phone,
       'birth_year': birthYear,
       'permanent_address': permanentAddress,
-    });
-    final envelope = Map<String, dynamic>.from(response.response.data as Map);
-    final dto = MerchantProfileDto.fromJson(
-      Map<String, dynamic>.from(envelope['data'] as Map),
-    );
-    return dto.toDomain();
-  });
+    })).response.data,
+    dataParser: (rawData) {
+      final dto = MerchantProfileDto.fromJson(
+        Map<String, dynamic>.from(rawData as Map),
+      );
+      return dto.toDomain();
+    },
+  );
 }

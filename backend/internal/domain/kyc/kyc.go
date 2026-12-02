@@ -6,13 +6,13 @@ import (
 )
 
 type MerchantProfile struct {
-	UserID               string
-	FullName             string
-	Gender               string
-	BirthYear            int
-	PhoneEncrypted       string
+	UserID                    string
+	FullName                  string
+	Gender                    string
+	BirthYear                 int
+	PhoneEncrypted            string
 	PermanentAddressEncrypted string
-	CreatedAt            time.Time
+	CreatedAt                 time.Time
 }
 
 type Repository interface {

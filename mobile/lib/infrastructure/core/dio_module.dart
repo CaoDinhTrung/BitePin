@@ -2,7 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 import '../data_sources/local/secure_token_storage.dart';
+import '../services/admin_moderation_api_service.dart';
 import '../services/auth_api_service.dart';
+import '../services/customer_map_api_service.dart';
+import '../services/merchant_store_api_service.dart';
 
 @module
 abstract class InfrastructureModule {
@@ -25,8 +28,9 @@ abstract class InfrastructureModule {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final token = await provideTokenStorage().getAccessToken();
-          if (token != null && token.isNotEmpty)
+          if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
+          }
           handler.next(options);
         },
       ),
@@ -36,4 +40,16 @@ abstract class InfrastructureModule {
 
   @lazySingleton
   AuthApiService provideAuthApiService(Dio dio) => AuthApiService(dio);
+
+  @lazySingleton
+  MerchantStoreApiService provideMerchantStoreApiService(Dio dio) =>
+      MerchantStoreApiService(dio);
+
+  @lazySingleton
+  CustomerMapApiService provideCustomerMapApiService(Dio dio) =>
+      CustomerMapApiService(dio);
+
+  @lazySingleton
+  AdminModerationApiService provideAdminModerationApiService(Dio dio) =>
+      AdminModerationApiService(dio);
 }

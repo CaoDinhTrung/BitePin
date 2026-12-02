@@ -10,11 +10,15 @@ import (
 
 type PostgresRepository struct{ pool *pgxpool.Pool }
 
-func NewPostgresRepository(pool *pgxpool.Pool) *PostgresRepository { return &PostgresRepository{pool: pool} }
+func NewPostgresRepository(pool *pgxpool.Pool) *PostgresRepository {
+	return &PostgresRepository{pool: pool}
+}
 
 func (r *PostgresRepository) Submit(ctx context.Context, profile *domain.MerchantProfile) error {
 	tx, err := r.pool.Begin(ctx)
-	if err != nil { return fmt.Errorf("begin kyc transaction: %w", err) }
+	if err != nil {
+		return fmt.Errorf("begin kyc transaction: %w", err)
+	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	const profileSQL = `INSERT INTO merchant_profiles

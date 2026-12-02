@@ -45,6 +45,10 @@ dependencies:
   flutter_facebook_auth: ^7.3.3
   equatable: ^3.0.0
   flutter_bloc: ^9.1.2
+  image_picker: ^1.2.4
+  mapbox_maps_flutter: ^3.36.0
+  geolocator: ^14.0.2
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

@@ -5,7 +5,10 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../application/cubits/auth_cubit.dart';
 import '../../infrastructure/core/injector.dart';
+import 'admin_moderation_page.dart';
+import 'customer_map_page.dart';
 import 'merchant_kyc_page.dart';
+import 'merchant_store_dashboard_page.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -41,6 +44,23 @@ class _AuthPageState extends State<AuthPage> {
             content: Text('Đăng nhập thành công · ${state.session.role}'),
           ),
         );
+        if (state.session.role == 'merchant') {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => const MerchantStoreDashboardPage(),
+            ),
+          );
+        } else if (state.session.role == 'admin') {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => const AdminModerationPage(),
+            ),
+          );
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(builder: (_) => const CustomerMapPage()),
+          );
+        }
       }
     }
   }
@@ -158,8 +178,10 @@ class _AuthPageState extends State<AuthPage> {
                                                     phoneController.text,
                                                   )
                                                   .then((_) {
-                                                    if (cubit.state is OtpSent)
+                                                    if (cubit.state
+                                                        is OtpSent) {
                                                       phoneStep.value = true;
+                                                    }
                                                   });
                                             } else {
                                               cubit.verifyOtp(

@@ -23,6 +23,7 @@ const (
 const (
 	RoleMerchant = "merchant"
 	RoleCustomer = "customer"
+	RoleAdmin    = "admin"
 )
 
 type Claims struct {
@@ -31,6 +32,7 @@ type Claims struct {
 }
 
 func LoadRSAPublicKey(pemKey string) (*rsa.PublicKey, error) {
+	pemKey = normalizePEM(pemKey)
 	block, _ := pem.Decode([]byte(pemKey))
 	if block == nil {
 		return nil, errors.New("invalid RSA public key PEM")
@@ -47,6 +49,13 @@ func LoadRSAPublicKey(pemKey string) (*rsa.PublicKey, error) {
 		return nil, err
 	}
 	return publicKey, nil
+}
+
+func normalizePEM(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	trimmed = strings.Trim(trimmed, `"`)
+	// Support .env values that keep escaped newlines as literal "\\n".
+	return strings.ReplaceAll(trimmed, `\n`, "\n")
 }
 
 func AuthMiddleware(publicKey *rsa.PublicKey, allowedRoles ...string) func(http.Handler) http.Handler {
