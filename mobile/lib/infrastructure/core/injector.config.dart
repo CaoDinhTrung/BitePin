@@ -1,0 +1,93 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// **************************************************************************
+// InjectableConfigGenerator
+// **************************************************************************
+
+// ignore_for_file: type=lint
+// coverage:ignore-file
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+
+import 'package:bitepin_mobile/application/cubits/auth_cubit.dart' as _i591;
+import 'package:bitepin_mobile/application/cubits/merchant_kyc_cubit.dart'
+    as _i445;
+import 'package:bitepin_mobile/application/use_cases/auth_use_cases.dart'
+    as _i775;
+import 'package:bitepin_mobile/application/use_cases/merchant_kyc_use_case.dart'
+    as _i957;
+import 'package:bitepin_mobile/domain/i_repositories/auth_repository.dart'
+    as _i531;
+import 'package:bitepin_mobile/infrastructure/core/dio_module.dart' as _i542;
+import 'package:bitepin_mobile/infrastructure/data_sources/local/secure_token_storage.dart'
+    as _i210;
+import 'package:bitepin_mobile/infrastructure/repositories_impl/auth_repository_impl.dart'
+    as _i98;
+import 'package:bitepin_mobile/infrastructure/repositories_impl/merchant_kyc_repository_impl.dart'
+    as _i1057;
+import 'package:bitepin_mobile/infrastructure/services/auth_api_service.dart'
+    as _i580;
+import 'package:dio/dio.dart' as _i361;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
+import 'package:get_it/get_it.dart' as _i174;
+import 'package:injectable/injectable.dart' as _i526;
+
+extension GetItInjectableX on _i174.GetIt {
+  // initializes the registration of main-scope dependencies inside of GetIt
+  _i174.GetIt init({
+    String? environment,
+    _i526.EnvironmentFilter? environmentFilter,
+  }) {
+    final gh = _i526.GetItHelper(this, environment, environmentFilter);
+    final infrastructureModule = _$InfrastructureModule();
+    gh.lazySingleton<_i558.FlutterSecureStorage>(
+      () => infrastructureModule.provideSecureStorage(),
+    );
+    gh.lazySingleton<_i210.SecureTokenStorage>(
+      () => infrastructureModule.provideTokenStorage(),
+    );
+    gh.lazySingleton<_i361.Dio>(() => infrastructureModule.provideDio());
+    gh.lazySingleton<_i580.AuthApiService>(
+      () => infrastructureModule.provideAuthApiService(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i531.IMerchantKycRepository>(
+      () => _i1057.MerchantKycRepositoryImpl(gh<_i580.AuthApiService>()),
+    );
+    gh.lazySingleton<_i531.IAuthRepository>(
+      () => _i98.AuthRepositoryImpl(
+        gh<_i580.AuthApiService>(),
+        gh<_i210.SecureTokenStorage>(),
+      ),
+    );
+    gh.factory<_i957.SubmitMerchantKycUseCase>(
+      () => _i957.SubmitMerchantKycUseCase(gh<_i531.IMerchantKycRepository>()),
+    );
+    gh.factory<_i445.MerchantKycCubit>(
+      () => _i445.MerchantKycCubit(gh<_i957.SubmitMerchantKycUseCase>()),
+    );
+    gh.factory<_i775.SocialLoginUseCase>(
+      () => _i775.SocialLoginUseCase(gh<_i531.IAuthRepository>()),
+    );
+    gh.factory<_i775.RequestPhoneOtpUseCase>(
+      () => _i775.RequestPhoneOtpUseCase(gh<_i531.IAuthRepository>()),
+    );
+    gh.factory<_i775.VerifyPhoneOtpUseCase>(
+      () => _i775.VerifyPhoneOtpUseCase(gh<_i531.IAuthRepository>()),
+    );
+    gh.factory<_i775.LogoutUseCase>(
+      () => _i775.LogoutUseCase(gh<_i531.IAuthRepository>()),
+    );
+    gh.factory<_i591.AuthCubit>(
+      () => _i591.AuthCubit(
+        gh<_i775.SocialLoginUseCase>(),
+        gh<_i775.RequestPhoneOtpUseCase>(),
+        gh<_i775.VerifyPhoneOtpUseCase>(),
+        gh<_i775.LogoutUseCase>(),
+      ),
+    );
+    return this;
+  }
+}
+
+class _$InfrastructureModule extends _i542.InfrastructureModule {}

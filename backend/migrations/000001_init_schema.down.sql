@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS certificates;
+DROP TABLE IF EXISTS menu_items;
+DROP TABLE IF EXISTS stores;
+DROP TABLE IF EXISTS merchant_profiles;
+DROP TABLE IF EXISTS users;
+DROP EXTENSION IF EXISTS postgis;
