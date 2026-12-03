@@ -1,54 +1,48 @@
-// import 'package:flutter/material.dart';
-// import 'package:flutter_dotenv/flutter_dotenv.dart';
-// import 'package:flutter/foundation.dart';
-// import 'package:google_sign_in/google_sign_in.dart';
-// import 'infrastructure/core/injector.dart';
-// import 'presentation/core/bitepin_theme.dart';
-// import 'presentation/pages/auth_page.dart';
+import 'package:flutter/material.dart';
 
-// Future<void> initGoogleSignIn() async {
-//   final webClientId = dotenv.env['GOOGLE_WEB_CLIENT_ID']?.trim();
-//   final iosClientId = dotenv.env['GOOGLE_IOS_CLIENT_ID']?.trim();
+import 'presentation/core/design_system.dart';
+import 'presentation/pages/design_system_showcase_page.dart';
 
-//   assert(
-//     webClientId != null &&
-//         webClientId.isNotEmpty &&
-//         !webClientId.contains('YOUR_WEB_CLIENT_ID'),
-//     'GOOGLE_WEB_CLIENT_ID chưa được cấu hình hợp lệ trong .env',
-//   );
+void main() {
+	runApp(const BitePinShowcaseApp());
+}
 
-//   final normalizedWebClientId = webClientId != null && webClientId.isNotEmpty
-//       ? webClientId
-//       : null;
-//   final normalizedIosClientId = iosClientId != null && iosClientId.isNotEmpty
-//       ? iosClientId
-//       : null;
+class BitePinShowcaseApp extends StatefulWidget {
+	const BitePinShowcaseApp({super.key});
 
-//   await GoogleSignIn.instance.initialize(
-//     clientId: kIsWeb ? normalizedWebClientId : normalizedIosClientId,
-//   );
-// }
+	@override
+	State<BitePinShowcaseApp> createState() => _BitePinShowcaseAppState();
+}
 
-// Future<void> main() async {
-//   WidgetsFlutterBinding.ensureInitialized();
-//   await dotenv.load(fileName: '.env');
-//   await initGoogleSignIn();
-//   await configureDependencies();
-//   runApp(const BitePinApp());
-// }
+class _BitePinShowcaseAppState extends State<BitePinShowcaseApp> {
+	late final ValueNotifier<ThemeMode> _themeModeNotifier;
 
-// class BitePinApp extends StatelessWidget {
-//   const BitePinApp({super.key});
+	@override
+	void initState() {
+		super.initState();
+		_themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.light);
+	}
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return MaterialApp(
-//       title: 'BitePin',
-//       debugShowCheckedModeBanner: false,
-//       theme: BitePinTheme.light(),
-//       darkTheme: BitePinTheme.dark(),
-//       themeMode: ThemeMode.system,
-//       home: const AuthPage(),
-//     );
-//   }
-// }
+	@override
+	void dispose() {
+		_themeModeNotifier.dispose();
+		super.dispose();
+	}
+
+	@override
+	Widget build(BuildContext context) {
+		return ValueListenableBuilder<ThemeMode>(
+			valueListenable: _themeModeNotifier,
+			builder: (BuildContext context, ThemeMode themeMode, Widget? child) {
+				return MaterialApp(
+					title: 'BitePin Design System',
+					debugShowCheckedModeBanner: false,
+					theme: BitePinTheme.light(),
+					darkTheme: BitePinTheme.dark(),
+					themeMode: themeMode,
+					home: DesignSystemShowcasePage(themeModeNotifier: _themeModeNotifier),
+				);
+			},
+		);
+	}
+}
