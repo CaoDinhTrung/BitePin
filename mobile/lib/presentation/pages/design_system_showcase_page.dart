@@ -3,15 +3,13 @@ import 'package:flutter/material.dart';
 import '../core/design_system.dart';
 
 class DesignSystemShowcasePage extends StatefulWidget {
-  const DesignSystemShowcasePage({
-    super.key,
-    required this.themeModeNotifier,
-  });
+  const DesignSystemShowcasePage({super.key, required this.themeModeNotifier});
 
   final ValueNotifier<ThemeMode> themeModeNotifier;
 
   @override
-  State<DesignSystemShowcasePage> createState() => _DesignSystemShowcasePageState();
+  State<DesignSystemShowcasePage> createState() =>
+      _DesignSystemShowcasePageState();
 }
 
 class _DesignSystemShowcasePageState extends State<DesignSystemShowcasePage> {
@@ -77,7 +75,8 @@ class _DesignSystemShowcasePageState extends State<DesignSystemShowcasePage> {
                           Expanded(
                             child: Text(
                               'BitePin Design System',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
                           _ThemeToggle(notifier: widget.themeModeNotifier),
@@ -100,19 +99,40 @@ class _DesignSystemShowcasePageState extends State<DesignSystemShowcasePage> {
                                 AppColors.coral500,
                                 AppColors.coral700,
                               ],
-                              labels: const <String>['100', '300', '500', '700'],
+                              labels: const <String>[
+                                '100',
+                                '300',
+                                '500',
+                                '700',
+                              ],
                             ),
                             const SizedBox(height: 12),
                             _PaletteBlock(
                               title: 'Surface Layers',
-                              colors: <Color>[tokens.background, tokens.card, tokens.sheet],
-                              labels: const <String>['Background', 'Card', 'Bottom Sheet'],
+                              colors: <Color>[
+                                tokens.background,
+                                tokens.card,
+                                tokens.sheet,
+                              ],
+                              labels: const <String>[
+                                'Background',
+                                'Card',
+                                'Bottom Sheet',
+                              ],
                             ),
                             const SizedBox(height: 12),
                             _PaletteBlock(
                               title: 'Store Status',
-                              colors: <Color>[tokens.statusOpen, tokens.statusTempClosed, tokens.statusHoliday],
-                              labels: const <String>['OPEN', 'TEMP_CLOSED', 'HOLIDAY'],
+                              colors: <Color>[
+                                tokens.statusOpen,
+                                tokens.statusTempClosed,
+                                tokens.statusHoliday,
+                              ],
+                              labels: const <String>[
+                                'OPEN',
+                                'TEMP_CLOSED',
+                                'HOLIDAY',
+                              ],
                             ),
                             const SizedBox(height: 20),
                             _SectionTitle(title: '2) Typography & Radius'),
@@ -172,37 +192,72 @@ class _DesignSystemShowcasePageState extends State<DesignSystemShowcasePage> {
                               ],
                             ),
                             const SizedBox(height: 16),
-                            Text('AnimatedPillSwitch - Vai tro', style: Theme.of(context).textTheme.bodySmall),
+                            Text(
+                              'AnimatedPillSwitch - Vai tro',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                             const SizedBox(height: 8),
                             ValueListenableBuilder<String>(
                               valueListenable: _roleNotifier,
-                              builder: (BuildContext context, String role, Widget? child) {
-                                return AnimatedPillSwitch<String>(
-                                  value: role,
-                                  onChanged: (String next) => _roleNotifier.value = next,
-                                  options: const <PillOption<String>>[
-                                    PillOption<String>(value: 'Customer', label: 'Customer', icon: Icons.explore_rounded),
-                                    PillOption<String>(value: 'Merchant', label: 'Merchant', icon: Icons.storefront_rounded),
-                                  ],
-                                );
-                              },
+                              builder:
+                                  (
+                                    BuildContext context,
+                                    String role,
+                                    Widget? child,
+                                  ) {
+                                    return AnimatedPillSwitch<String>(
+                                      value: role,
+                                      onChanged: (String next) =>
+                                          _roleNotifier.value = next,
+                                      options: const <PillOption<String>>[
+                                        PillOption<String>(
+                                          value: 'Customer',
+                                          label: 'Customer',
+                                          icon: Icons.explore_rounded,
+                                        ),
+                                        PillOption<String>(
+                                          value: 'Merchant',
+                                          label: 'Merchant',
+                                          icon: Icons.storefront_rounded,
+                                        ),
+                                      ],
+                                    );
+                                  },
                             ),
                             const SizedBox(height: 12),
-                            Text('AnimatedPillSwitch - Trang thai quan', style: Theme.of(context).textTheme.bodySmall),
+                            Text(
+                              'AnimatedPillSwitch - Trang thai quan',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                             const SizedBox(height: 8),
                             ValueListenableBuilder<StoreStatus>(
                               valueListenable: _statusNotifier,
-                              builder: (BuildContext context, StoreStatus status, Widget? child) {
-                                return AnimatedPillSwitch<StoreStatus>(
-                                  value: status,
-                                  onChanged: (StoreStatus next) => _statusNotifier.value = next,
-                                  options: const <PillOption<StoreStatus>>[
-                                    PillOption<StoreStatus>(value: StoreStatus.open, label: 'Open'),
-                                    PillOption<StoreStatus>(value: StoreStatus.tempClosed, label: 'Temp Closed'),
-                                    PillOption<StoreStatus>(value: StoreStatus.holiday, label: 'Holiday'),
-                                  ],
-                                );
-                              },
+                              builder:
+                                  (
+                                    BuildContext context,
+                                    StoreStatus status,
+                                    Widget? child,
+                                  ) {
+                                    return AnimatedPillSwitch<StoreStatus>(
+                                      value: status,
+                                      onChanged: (StoreStatus next) =>
+                                          _statusNotifier.value = next,
+                                      options: const <PillOption<StoreStatus>>[
+                                        PillOption<StoreStatus>(
+                                          value: StoreStatus.open,
+                                          label: 'Open',
+                                        ),
+                                        PillOption<StoreStatus>(
+                                          value: StoreStatus.tempClosed,
+                                          label: 'Temp Closed',
+                                        ),
+                                        PillOption<StoreStatus>(
+                                          value: StoreStatus.holiday,
+                                          label: 'Holiday',
+                                        ),
+                                      ],
+                                    );
+                                  },
                             ),
                             const SizedBox(height: 14),
                             Wrap(
@@ -212,35 +267,65 @@ class _DesignSystemShowcasePageState extends State<DesignSystemShowcasePage> {
                                 AppButton(
                                   label: 'Success Snackbar',
                                   variant: AppButtonVariant.secondary,
-                                  onPressed: () => AppSnackbar.showSuccess(context, 'Cap nhat cua hang thanh cong'),
+                                  onPressed: () => AppSnackbar.showSuccess(
+                                    context,
+                                    'Cap nhat cua hang thanh cong',
+                                  ),
                                 ),
                                 AppButton(
                                   label: 'Failure Snackbar',
                                   variant: AppButtonVariant.outline,
-                                  onPressed: () => AppSnackbar.showFailure(context, 'Tai du lieu that bai, vui long thu lai'),
+                                  onPressed: () => AppSnackbar.showFailure(
+                                    context,
+                                    'Tai du lieu that bai, vui long thu lai',
+                                  ),
                                 ),
                                 AppButton(
                                   label: 'Warning Snackbar',
-                                  onPressed: () => AppSnackbar.showWarning(context, 'Quan tam dong dong cua den 16:00'),
+                                  onPressed: () => AppSnackbar.showWarning(
+                                    context,
+                                    'Quan tam dong dong cua den 16:00',
+                                  ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 16),
-                            Text('Category Chips', style: Theme.of(context).textTheme.bodySmall),
+                            Text(
+                              'Category Chips',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                             const SizedBox(height: 8),
                             const Wrap(
                               spacing: 8,
                               runSpacing: 8,
                               children: <Widget>[
-                                CategoryChip(label: 'Quan an', icon: Icons.ramen_dining_rounded),
-                                CategoryChip(label: 'Do uong', icon: Icons.local_cafe_rounded),
-                                CategoryChip(label: 'Spa', icon: Icons.spa_rounded),
-                                CategoryChip(label: 'Barber', icon: Icons.content_cut_rounded),
-                                CategoryChip(label: 'Nail', icon: Icons.back_hand_rounded),
+                                CategoryChip(
+                                  label: 'Quan an',
+                                  icon: Icons.ramen_dining_rounded,
+                                ),
+                                CategoryChip(
+                                  label: 'Do uong',
+                                  icon: Icons.local_cafe_rounded,
+                                ),
+                                CategoryChip(
+                                  label: 'Spa',
+                                  icon: Icons.spa_rounded,
+                                ),
+                                CategoryChip(
+                                  label: 'Barber',
+                                  icon: Icons.content_cut_rounded,
+                                ),
+                                CategoryChip(
+                                  label: 'Nail',
+                                  icon: Icons.back_hand_rounded,
+                                ),
                               ],
                             ),
                             const SizedBox(height: 12),
-                            Text('Status Chips', style: Theme.of(context).textTheme.bodySmall),
+                            Text(
+                              'Status Chips',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                             const SizedBox(height: 8),
                             const Wrap(
                               spacing: 8,
@@ -280,7 +365,8 @@ class _ThemeToggle extends StatelessWidget {
 
         return InkWell(
           borderRadius: AppRadii.pillRadius,
-          onTap: () => notifier.value = isDark ? ThemeMode.light : ThemeMode.dark,
+          onTap: () =>
+              notifier.value = isDark ? ThemeMode.light : ThemeMode.dark,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
@@ -290,11 +376,16 @@ class _ThemeToggle extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                Icon(isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded, size: 18),
+                Icon(
+                  isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                  size: 18,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   isDark ? 'Dark' : 'Light',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -314,7 +405,9 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
     );
   }
 }
@@ -342,7 +435,12 @@ class _PaletteBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(title, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 10,
@@ -398,15 +496,30 @@ class _TypographyPreview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('Display - BitePin', style: Theme.of(context).textTheme.displaySmall),
+          Text(
+            'Display - BitePin',
+            style: Theme.of(context).textTheme.displaySmall,
+          ),
           const SizedBox(height: 8),
-          Text('Heading - Kham pha theo ban do', style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            'Heading - Kham pha theo ban do',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
           const SizedBox(height: 6),
-          Text('Title - Merchant profile', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'Title - Merchant profile',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 6),
-          Text('Body - Noi dung mo ta ngan gon cho card va bottom sheet.', style: Theme.of(context).textTheme.bodyMedium),
+          Text(
+            'Body - Noi dung mo ta ngan gon cho card va bottom sheet.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
           const SizedBox(height: 6),
-          Text('Caption - Micro radius filter: <1km, 2km, 4km, 6km, 8km, 10km', style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            'Caption - Micro radius filter: <1km, 2km, 4km, 6km, 8km, 10km',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ),
     );

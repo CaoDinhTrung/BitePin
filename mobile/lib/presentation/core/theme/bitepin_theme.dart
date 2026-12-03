@@ -24,9 +24,7 @@ class BitePinTheme {
       ),
       scaffoldBackgroundColor: AppColors.lightBackground,
       textTheme: buildBitePinTextTheme(Brightness.light),
-      extensions: const <ThemeExtension<dynamic>>[
-        BitePinThemeTokens.light,
-      ],
+      extensions: const <ThemeExtension<dynamic>>[BitePinThemeTokens.light],
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.lightCard,
@@ -53,9 +51,7 @@ class BitePinTheme {
       ),
       scaffoldBackgroundColor: AppColors.darkBackground,
       textTheme: buildBitePinTextTheme(Brightness.dark),
-      extensions: const <ThemeExtension<dynamic>>[
-        BitePinThemeTokens.dark,
-      ],
+      extensions: const <ThemeExtension<dynamic>>[BitePinThemeTokens.dark],
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.darkCard,

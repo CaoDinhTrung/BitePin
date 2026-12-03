@@ -12,6 +12,7 @@ class AppRadii {
   static BorderRadius get inputRadius => BorderRadius.circular(input);
   static BorderRadius get buttonRadius => BorderRadius.circular(button);
   static BorderRadius get cardRadius => BorderRadius.circular(card);
-  static BorderRadius get bottomSheetRadius => BorderRadius.circular(bottomSheet);
+  static BorderRadius get bottomSheetRadius =>
+      BorderRadius.circular(bottomSheet);
   static BorderRadius get pillRadius => BorderRadius.circular(pill);
 }

@@ -7,15 +7,30 @@ class AppSnackbar {
   const AppSnackbar._();
 
   static void showSuccess(BuildContext context, String message) {
-    _show(context, message: message, icon: Icons.check_circle_rounded, color: context.tokens.success);
+    _show(
+      context,
+      message: message,
+      icon: Icons.check_circle_rounded,
+      color: context.tokens.success,
+    );
   }
 
   static void showFailure(BuildContext context, String message) {
-    _show(context, message: message, icon: Icons.cancel_rounded, color: context.tokens.failure);
+    _show(
+      context,
+      message: message,
+      icon: Icons.cancel_rounded,
+      color: context.tokens.failure,
+    );
   }
 
   static void showWarning(BuildContext context, String message) {
-    _show(context, message: message, icon: Icons.warning_amber_rounded, color: context.tokens.warning);
+    _show(
+      context,
+      message: message,
+      icon: Icons.warning_amber_rounded,
+      color: context.tokens.warning,
+    );
   }
 
   static void _show(
@@ -47,7 +62,9 @@ class AppSnackbar {
               Expanded(
                 child: Text(
                   message,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.textPrimary),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: tokens.textPrimary),
                 ),
               ),
             ],

@@ -174,18 +174,25 @@ class BitePinThemeTokens extends ThemeExtension<BitePinThemeTokens> {
       brandStrong: Color.lerp(brandStrong, other.brandStrong, t) ?? brandStrong,
       brandSoft: Color.lerp(brandSoft, other.brandSoft, t) ?? brandSoft,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t) ?? textPrimary,
-      textSecondary: Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
+      textSecondary:
+          Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
       success: Color.lerp(success, other.success, t) ?? success,
       failure: Color.lerp(failure, other.failure, t) ?? failure,
       warning: Color.lerp(warning, other.warning, t) ?? warning,
       statusOpen: Color.lerp(statusOpen, other.statusOpen, t) ?? statusOpen,
-      statusTempClosed: Color.lerp(statusTempClosed, other.statusTempClosed, t) ?? statusTempClosed,
-      statusHoliday: Color.lerp(statusHoliday, other.statusHoliday, t) ?? statusHoliday,
-      statusHolidayMuted: Color.lerp(statusHolidayMuted, other.statusHolidayMuted, t) ?? statusHolidayMuted,
+      statusTempClosed:
+          Color.lerp(statusTempClosed, other.statusTempClosed, t) ??
+          statusTempClosed,
+      statusHoliday:
+          Color.lerp(statusHoliday, other.statusHoliday, t) ?? statusHoliday,
+      statusHolidayMuted:
+          Color.lerp(statusHolidayMuted, other.statusHolidayMuted, t) ??
+          statusHolidayMuted,
     );
   }
 }
 
 extension ThemeTokenX on BuildContext {
-  BitePinThemeTokens get tokens => Theme.of(this).extension<BitePinThemeTokens>()!;
+  BitePinThemeTokens get tokens =>
+      Theme.of(this).extension<BitePinThemeTokens>()!;
 }

@@ -54,7 +54,12 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(widget.label, style: theme.textTheme.bodySmall?.copyWith(color: tokens.textSecondary)),
+            Text(
+              widget.label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
             const SizedBox(height: 8),
             ValueListenableBuilder<bool>(
               valueListenable: _obscureNotifier,
@@ -69,7 +74,10 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
                     errorText: widget.errorText,
                     fillColor: tokens.card,
                     filled: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: AppRadii.inputRadius,
                       borderSide: BorderSide(color: tokens.stroke),
@@ -88,10 +96,15 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
                     ),
                     suffixIcon: widget.obscureAsPassword
                         ? IconButton(
-                            onPressed: () => _obscureNotifier.value = !obscureText,
+                            onPressed: () =>
+                                _obscureNotifier.value = !obscureText,
                             icon: Icon(
-                              obscureText ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                              color: isFocused ? tokens.brand : tokens.textSecondary,
+                              obscureText
+                                  ? Icons.visibility_rounded
+                                  : Icons.visibility_off_rounded,
+                              color: isFocused
+                                  ? tokens.brand
+                                  : tokens.textSecondary,
                             ),
                           )
                         : null,

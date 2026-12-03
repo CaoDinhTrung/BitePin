@@ -28,7 +28,9 @@ class AnimatedPillSwitch<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final BitePinThemeTokens tokens = context.tokens;
-    final int selectedIndex = options.indexWhere((PillOption<T> option) => option.value == value);
+    final int selectedIndex = options.indexWhere(
+      (PillOption<T> option) => option.value == value,
+    );
     final int safeIndex = selectedIndex < 0 ? 0 : selectedIndex;
 
     return LayoutBuilder(
@@ -80,15 +82,22 @@ class AnimatedPillSwitch<T> extends StatelessWidget {
                                   Icon(
                                     option.icon,
                                     size: 16,
-                                    color: option.value == value ? tokens.brand : tokens.textSecondary,
+                                    color: option.value == value
+                                        ? tokens.brand
+                                        : tokens.textSecondary,
                                   ),
                                   const SizedBox(width: 6),
                                 ],
                                 Text(
                                   option.label,
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                        color: option.value == value ? tokens.brandStrong : tokens.textSecondary,
-                                        fontWeight: option.value == value ? FontWeight.w700 : FontWeight.w500,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: option.value == value
+                                            ? tokens.brandStrong
+                                            : tokens.textSecondary,
+                                        fontWeight: option.value == value
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
                                       ),
                                 ),
                               ],

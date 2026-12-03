@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import '../colors/app_colors.dart';
 import '../radius/app_radii.dart';
 
-enum AppButtonVariant {
-  primary,
-  secondary,
-  outline,
-}
+enum AppButtonVariant { primary, secondary, outline }
 
 class AppButton extends StatelessWidget {
   const AppButton({

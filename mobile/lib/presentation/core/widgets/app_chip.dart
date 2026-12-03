@@ -3,18 +3,10 @@ import 'package:flutter/material.dart';
 import '../colors/app_colors.dart';
 import '../radius/app_radii.dart';
 
-enum StoreStatus {
-  open,
-  tempClosed,
-  holiday,
-}
+enum StoreStatus { open, tempClosed, holiday }
 
 class CategoryChip extends StatelessWidget {
-  const CategoryChip({
-    super.key,
-    required this.label,
-    required this.icon,
-  });
+  const CategoryChip({super.key, required this.label, required this.icon});
 
   final String label;
   final IconData icon;
@@ -38,9 +30,9 @@ class CategoryChip extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: tokens.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
+              color: tokens.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -49,10 +41,7 @@ class CategoryChip extends StatelessWidget {
 }
 
 class StatusChip extends StatelessWidget {
-  const StatusChip({
-    super.key,
-    required this.status,
-  });
+  const StatusChip({super.key, required this.status});
 
   final StoreStatus status;
 
@@ -87,9 +76,9 @@ class StatusChip extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-            ),
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

@@ -4,7 +4,9 @@ import '../textsizes/app_text_sizes.dart';
 
 TextTheme buildBitePinTextTheme(Brightness brightness) {
   final bool isDark = brightness == Brightness.dark;
-  final Color baseColor = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF101828);
+  final Color baseColor = isDark
+      ? const Color(0xFFF8FAFC)
+      : const Color(0xFF101828);
 
   return TextTheme(
     displaySmall: TextStyle(
