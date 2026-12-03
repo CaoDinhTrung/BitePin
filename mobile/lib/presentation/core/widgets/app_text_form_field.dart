@@ -11,6 +11,9 @@ class AppTextFormField extends StatefulWidget {
     this.errorText,
     this.obscureAsPassword = false,
     this.keyboardType,
+    this.controller,
+    this.onChanged,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   final String label;
@@ -18,6 +21,9 @@ class AppTextFormField extends StatefulWidget {
   final String? errorText;
   final bool obscureAsPassword;
   final TextInputType? keyboardType;
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
+  final TextCapitalization textCapitalization;
 
   @override
   State<AppTextFormField> createState() => _AppTextFormFieldState();
@@ -66,8 +72,11 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
               builder: (BuildContext context, bool obscureText, Widget? child) {
                 return TextFormField(
                   focusNode: _focusNode,
+                  controller: widget.controller,
                   keyboardType: widget.keyboardType,
+                  textCapitalization: widget.textCapitalization,
                   obscureText: obscureText,
+                  onChanged: widget.onChanged,
                   style: theme.textTheme.bodyMedium,
                   decoration: InputDecoration(
                     hintText: widget.hint,
