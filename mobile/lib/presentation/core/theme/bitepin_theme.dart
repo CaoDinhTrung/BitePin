@@ -19,7 +19,7 @@ class BitePinTheme {
       colorScheme: colorScheme.copyWith(
         primary: AppColors.coral500,
         onPrimary: Colors.white,
-        secondary: AppColors.coral200,
+        secondary: AppColors.coral100,
         surface: AppColors.lightCard,
       ),
       scaffoldBackgroundColor: AppColors.lightBackground,
@@ -45,7 +45,7 @@ class BitePinTheme {
       brightness: Brightness.dark,
       colorScheme: colorScheme.copyWith(
         primary: AppColors.coral400,
-        onPrimary: Colors.black,
+        onPrimary: Colors.white,
         secondary: AppColors.coral700,
         surface: AppColors.darkCard,
       ),

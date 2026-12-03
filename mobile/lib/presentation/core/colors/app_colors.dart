@@ -8,8 +8,8 @@ class AppColors {
   static const Color coral100 = Color(0xFFFFDCCB);
   static const Color coral200 = Color(0xFFFFBDA1);
   static const Color coral300 = Color(0xFFFF9C75);
-  static const Color coral400 = Color(0xFFFF7F55);
-  static const Color coral500 = Color(0xFFFF6B3D);
+  static const Color coral400 = Color(0xFFFF5449);
+  static const Color coral500 = Color(0xFFE22A28);
   static const Color coral600 = Color(0xFFE5572F);
   static const Color coral700 = Color(0xFFBF4627);
   static const Color coral800 = Color(0xFF93361F);
@@ -27,7 +27,7 @@ class AppColors {
   static const Color lightStroke = Color(0xFFE5E7EB);
 
   // Dark surfaces
-  static const Color darkBackground = Color(0xFF12161D);
+  static const Color darkBackground = Color(0xFF181A20);
   static const Color darkCard = Color(0xFF1B222D);
   static const Color darkSheet = Color(0xFF243041);
   static const Color darkStroke = Color(0xFF344155);
@@ -42,6 +42,7 @@ class AppColors {
   static const Color success = Color(0xFF16A34A);
   static const Color failure = Color(0xFFDC2626);
   static const Color warning = Color(0xFFD97706);
+  static const Color michelinGold = Color(0xFFD97706);
 }
 
 @immutable

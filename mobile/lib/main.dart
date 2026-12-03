@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import 'infrastructure/core/di/injection.dart';
 import 'presentation/core/design_system.dart';
 import 'presentation/pages/design_system_showcase_page.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: '.env');
+  configureDependencies();
   runApp(const BitePinShowcaseApp());
 }
 
