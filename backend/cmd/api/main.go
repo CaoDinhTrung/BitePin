@@ -12,8 +12,11 @@ import (
 
 	httpdelivery "github.com/bitepin/backend/internal/delivery/http"
 	"github.com/bitepin/backend/internal/infrastructure/config"
+	"github.com/bitepin/backend/internal/infrastructure/mailer"
+	"github.com/bitepin/backend/internal/infrastructure/security"
 	"github.com/bitepin/backend/internal/repository/postgres"
 	redisrepo "github.com/bitepin/backend/internal/repository/redis"
+	authusecase "github.com/bitepin/backend/internal/usecase/auth"
 )
 
 func main() {
@@ -36,7 +39,37 @@ func main() {
 		_ = redisClient.Close()
 	}()
 
-	router := httpdelivery.NewRouter(cfg)
+	jwtService, err := security.NewJWTService(
+		cfg.JWTPrivateKey,
+		cfg.JWTPublicKey,
+		cfg.JWTIssuer,
+		time.Duration(cfg.JWTAccessTokenTTLMinutes)*time.Minute,
+	)
+	if err != nil {
+		log.Fatalf("JWT configuration invalid: %v", err)
+	}
+
+	authStore := redisrepo.NewAuthStore(redisClient)
+	authService, err := authusecase.NewService(
+		postgres.NewAuthRepository(pgPool),
+		authStore,
+		authStore,
+		security.Argon2idPasswordHasher{},
+		jwtService,
+		mailer.NewSMTPMailer(
+			cfg.SMTPHost,
+			cfg.SMTPPort,
+			cfg.SMTPUser,
+			cfg.SMTPPassword,
+			cfg.SMTPFromEmail,
+			cfg.SMTPFromName,
+		),
+		time.Duration(cfg.JWTRefreshTokenTTLHours)*time.Hour,
+	)
+	if err != nil {
+		log.Fatalf("Auth configuration invalid: %v", err)
+	}
+	router := httpdelivery.NewRouter(cfg, httpdelivery.NewAuthHandler(authService), jwtService)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.AppPort,
