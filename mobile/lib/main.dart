@@ -1,14 +1,24 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import 'infrastructure/core/di/injection.dart';
 import 'presentation/core/design_system.dart';
-import 'presentation/pages/design_system_showcase_page.dart';
+import 'presentation/pages/map/discovery_shell.dart';
 import 'presentation/pages/auth/login_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
+  final mapboxToken = dotenv.maybeGet('MAPBOX_PUBLIC_TOKEN') ?? '';
+  if (mapboxToken.startsWith('pk.') &&
+      !mapboxToken.contains('example') &&
+      (kIsWeb ||
+          defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    MapboxOptions.setAccessToken(mapboxToken);
+  }
   configureDependencies();
   runApp(const BitePinShowcaseApp());
 }
@@ -50,9 +60,8 @@ class _BitePinShowcaseAppState extends State<BitePinShowcaseApp> {
           themeMode: themeMode,
           home: LoginPage(onAuthenticated: _openApp),
           routes: <String, WidgetBuilder>{
-            '/app': (BuildContext context) => DesignSystemShowcasePage(
-              themeModeNotifier: _themeModeNotifier,
-            ),
+            '/app': (BuildContext context) =>
+                DiscoveryShell(themeModeNotifier: _themeModeNotifier),
           },
         );
       },
