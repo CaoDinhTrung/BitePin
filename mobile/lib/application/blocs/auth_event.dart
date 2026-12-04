@@ -9,6 +9,10 @@ abstract class AuthEvent extends Equatable {
   List<Object?> get props => <Object?>[];
 }
 
+final class AuthSessionRestoreRequested extends AuthEvent {
+  const AuthSessionRestoreRequested();
+}
+
 final class LoginRequested extends AuthEvent {
   const LoginRequested({required this.email, required this.password});
 

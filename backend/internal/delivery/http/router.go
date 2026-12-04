@@ -10,7 +10,13 @@ import (
 	"github.com/bitepin/backend/pkg/response"
 )
 
-func NewRouter(cfg *config.Config, authHandler *AuthHandler, storeHandler *StoreHandler, tokenVerifier domain.AccessTokenVerifier) http.Handler {
+func NewRouter(
+	cfg *config.Config,
+	authHandler *AuthHandler,
+	storeHandler *StoreHandler,
+	tokenVerifier domain.AccessTokenVerifier,
+	profiles authProfileRepository,
+) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -25,15 +31,11 @@ func NewRouter(cfg *config.Config, authHandler *AuthHandler, storeHandler *Store
 		response.WriteSuccess(w, map[string]string{"name": cfg.AppName}, "bitepin api")
 	})
 
-	mux.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
-	mux.HandleFunc("POST /api/v1/auth/verify-email", authHandler.VerifyEmail)
-	mux.HandleFunc("POST /api/v1/auth/resend-otp", authHandler.ResendOTP)
-	mux.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
-	mux.HandleFunc("POST /api/v1/auth/refresh", authHandler.Refresh)
-	mux.HandleFunc("POST /api/v1/auth/logout", authHandler.Logout)
+	session := Chain(http.HandlerFunc(authHandler.Session), SupabaseTokenMiddleware(tokenVerifier))
+	mux.Handle("POST /api/v1/auth/session", session)
 
 	merchant := func(handler http.HandlerFunc) http.Handler {
-		return Chain(handler, AuthMiddleware(tokenVerifier), RequireRole(domain.RoleMerchant))
+		return Chain(handler, AuthMiddleware(tokenVerifier, profiles), RequireRole(domain.RoleMerchant))
 	}
 	mux.Handle("POST /api/v1/stores", merchant(storeHandler.Create))
 	mux.Handle("GET /api/v1/stores/mine", merchant(storeHandler.Mine))

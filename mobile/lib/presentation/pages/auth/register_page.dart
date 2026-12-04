@@ -100,9 +100,8 @@ class _RegisterPageState extends State<RegisterPage> {
           } else if (state is AuthRegistrationSuccess) {
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
-                builder: (BuildContext context) => VerifyEmailPage(
-                  email: state.user.email.value,
-                ),
+                builder: (BuildContext context) =>
+                    VerifyEmailPage(email: state.user.email.value),
               ),
             );
           }
@@ -140,7 +139,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       const SizedBox(height: 22),
                       Text(
-                        'Bạn tham gia với vai trò',
+                        'Bạn đăng ký với vai trò',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: tokens.textSecondary,
                           fontWeight: FontWeight.w700,
@@ -290,7 +289,7 @@ class _RoleBenefitCard extends StatelessWidget {
         : 'Đưa cửa hàng của bạn lên bản đồ';
     final String description = isCustomer
         ? 'Tìm quán trên bản đồ, chia sẻ trải nghiệm và nhận huy hiệu.'
-        : 'Đăng tải tối đa 3 cửa hàng, bật hoặc tắt trạng thái mở cửa tức thì.';
+        : 'Đăng tối đa 3 cửa hàng và quản lý trạng thái hoạt động.';
 
     return Container(
       width: double.infinity,

@@ -1,41 +1,35 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../domain/abs_repositories/i_auth_repository.dart';
 import '../../domain/core/either.dart';
 import '../../domain/core/exceptions/app_exception.dart';
-import '../../domain/entities/auth_session_entity.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/value_objects/email_address.dart';
 import '../../domain/value_objects/full_name.dart';
-import '../../domain/value_objects/otp_code.dart';
 import '../../domain/value_objects/password.dart';
 import '../../domain/value_objects/user_role.dart';
-import '../data_sources/local/i_auth_local_data_source.dart';
 import '../data_sources/remote/i_auth_remote_data_source.dart';
 
 @LazySingleton(as: IAuthRepository)
 class AuthRepositoryImpl implements IAuthRepository {
-  const AuthRepositoryImpl(this._remoteDataSource, this._localDataSource);
+  const AuthRepositoryImpl(this._remoteDataSource);
 
   final IAuthRemoteDataSource _remoteDataSource;
-  final IAuthLocalDataSource _localDataSource;
+
+  @override
+  Future<Either<Failure, User?>> restoreSession() =>
+      _guard<User?>(_remoteDataSource.restoreSession);
 
   @override
   Future<Either<Failure, User>> login({
     required EmailAddress email,
     required Password password,
   }) => _guard<User>(() async {
-    final AuthSession session = await _remoteDataSource.login(
+    return _remoteDataSource.login(
       email: email.value,
       password: password.value,
     );
-    await _localDataSource.saveSession(
-      tokens: session.tokens,
-      role: session.user.role,
-    );
-    return session.user;
   });
 
   @override
@@ -49,36 +43,20 @@ class AuthRepositoryImpl implements IAuthRepository {
       email: email.value,
       password: password.value,
       fullName: fullName.value,
-      role: role.apiValue,
+      role: role,
     ),
   );
 
   @override
-  Future<Either<Failure, bool>> verifyEmail({
+  Future<Either<Failure, bool>> resendConfirmationLink({
     required EmailAddress email,
-    required OtpCode code,
   }) => _guard<bool>(
-    () => _remoteDataSource.verifyEmail(email: email.value, code: code.value),
+    () => _remoteDataSource.resendConfirmationLink(email: email.value),
   );
 
   @override
-  Future<Either<Failure, bool>> resendOtp({required EmailAddress email}) =>
-      _guard<bool>(() => _remoteDataSource.resendOtp(email: email.value));
-
-  @override
-  Future<Either<Failure, bool>> logout() => _guard<bool>(() async {
-    final String? refreshToken = await _localDataSource.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      await _localDataSource.clearSession();
-      return true;
-    }
-
-    try {
-      return await _remoteDataSource.logout(refreshToken: refreshToken);
-    } finally {
-      await _localDataSource.clearSession();
-    }
-  });
+  Future<Either<Failure, bool>> logout() =>
+      _guard<bool>(_remoteDataSource.logout);
 
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() action) async {
     try {
@@ -89,10 +67,6 @@ class AuthRepositoryImpl implements IAuthRepository {
       return Left<Failure, T>(_failureFromAppException(exception));
     } on FormatException catch (exception) {
       return Left<Failure, T>(ServerFailure(exception.message));
-    } on PlatformException catch (exception) {
-      return Left<Failure, T>(
-        CacheFailure(exception.message ?? 'Secure storage request failed.'),
-      );
     }
   }
 

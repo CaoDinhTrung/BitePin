@@ -12,7 +12,6 @@ import (
 
 	httpdelivery "github.com/bitepin/backend/internal/delivery/http"
 	"github.com/bitepin/backend/internal/infrastructure/config"
-	"github.com/bitepin/backend/internal/infrastructure/mailer"
 	"github.com/bitepin/backend/internal/infrastructure/security"
 	"github.com/bitepin/backend/internal/repository/postgres"
 	redisrepo "github.com/bitepin/backend/internal/repository/redis"
@@ -40,38 +39,24 @@ func main() {
 		_ = redisClient.Close()
 	}()
 
-	jwtService, err := security.NewJWTService(
-		cfg.JWTPrivateKey,
-		cfg.JWTPublicKey,
-		cfg.JWTIssuer,
-		time.Duration(cfg.JWTAccessTokenTTLMinutes)*time.Minute,
-	)
+	tokenVerifier, err := security.NewSupabaseJWTVerifier(cfg.SupabaseURL)
 	if err != nil {
-		log.Fatalf("JWT configuration invalid: %v", err)
+		log.Fatalf("Supabase JWT configuration invalid: %v", err)
 	}
-
-	authStore := redisrepo.NewAuthStore(redisClient)
-	authService, err := authusecase.NewService(
-		postgres.NewAuthRepository(pgPool),
-		authStore,
-		authStore,
-		security.Argon2idPasswordHasher{},
-		jwtService,
-		mailer.NewSMTPMailer(
-			cfg.SMTPHost,
-			cfg.SMTPPort,
-			cfg.SMTPUser,
-			cfg.SMTPPassword,
-			cfg.SMTPFromEmail,
-			cfg.SMTPFromName,
-		),
-		time.Duration(cfg.JWTRefreshTokenTTLHours)*time.Hour,
-	)
+	supabaseUserClient, err := security.NewSupabaseUserClient(cfg.SupabaseURL, cfg.SupabasePublishableKey)
 	if err != nil {
-		log.Fatalf("Auth configuration invalid: %v", err)
+		log.Fatalf("Supabase Auth configuration invalid: %v", err)
 	}
+	authRepository := postgres.NewAuthRepository(pgPool)
+	authService := authusecase.NewService(authRepository)
 	storeService := storeusecase.NewService(postgres.NewStoreRepository(pgPool), redisrepo.NewStoreCache(redisClient))
-	router := httpdelivery.NewRouter(cfg, httpdelivery.NewAuthHandler(authService), httpdelivery.NewStoreHandler(storeService), jwtService)
+	router := httpdelivery.NewRouter(
+		cfg,
+		httpdelivery.NewAuthHandler(authService, supabaseUserClient),
+		httpdelivery.NewStoreHandler(storeService),
+		tokenVerifier,
+		authRepository,
+	)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.AppPort,

@@ -13,12 +13,26 @@ import 'auth_state.dart';
 @injectable
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc(this._repository) : super(const AuthInitial()) {
+    on<AuthSessionRestoreRequested>(_onSessionRestoreRequested);
     on<LoginRequested>(_onLoginRequested);
     on<RegistrationRequested>(_onRegistrationRequested);
     on<LogoutRequested>(_onLogoutRequested);
   }
 
   final IAuthRepository _repository;
+
+  Future<void> _onSessionRestoreRequested(
+    AuthSessionRestoreRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    final Either<Failure, User?> result = await _repository.restoreSession();
+    result.fold(
+      (Failure failure) => emit(AuthFailure(failure.message)),
+      (User? user) =>
+          emit(user == null ? const AuthInitial() : AuthLoginSuccess(user)),
+    );
+  }
 
   Future<void> _onLoginRequested(
     LoginRequested event,

@@ -20,15 +20,27 @@ func NewAuthRepository(pool *pgxpool.Pool) *AuthRepository {
 	return &AuthRepository{pool: pool}
 }
 
-func (r *AuthRepository) Register(ctx context.Context, email, passwordHash, fullName string, role domain.Role) (*domain.User, error) {
+func (r *AuthRepository) SyncSupabaseUser(
+	ctx context.Context,
+	supabaseUserID, email, fullName string,
+	requestedRole domain.Role,
+) (*domain.User, error) {
 	const query = `
-		INSERT INTO users (email, password_hash, full_name, role)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id::text, email, password_hash, full_name, role, is_email_verified`
+		INSERT INTO users (supabase_user_id, email, password_hash, full_name, role, is_email_verified)
+		VALUES ($1, $2, '', $3, $4, TRUE)
+		-- The requested role is used only for first profile creation.
+		ON CONFLICT (supabase_user_id) DO UPDATE
+		SET email = EXCLUDED.email, is_email_verified = TRUE
+		RETURNING id::text, supabase_user_id::text, email, password_hash, full_name, role, is_email_verified`
 
 	user := &domain.User{}
-	err := r.pool.QueryRow(ctx, query, email, passwordHash, fullName, role).Scan(
+	id, err := parseUUID(supabaseUserID)
+	if err != nil {
+		return nil, fmt.Errorf("parse Supabase user ID: %w", err)
+	}
+	err = r.pool.QueryRow(ctx, query, id, email, fullName, requestedRole).Scan(
 		&user.ID,
+		&user.SupabaseUserID,
 		&user.Email,
 		&user.PasswordHash,
 		&user.FullName,
@@ -46,64 +58,20 @@ func (r *AuthRepository) Register(ctx context.Context, email, passwordHash, full
 	return user, nil
 }
 
-func (r *AuthRepository) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
+func (r *AuthRepository) FindBySupabaseUserID(ctx context.Context, supabaseUserID string) (*domain.User, error) {
 	const query = `
-		SELECT id::text, email, password_hash, full_name, role, is_email_verified
+		SELECT id::text, supabase_user_id::text, email, password_hash, full_name, role, is_email_verified
 		FROM users
-		WHERE email = $1`
+		WHERE supabase_user_id = $1`
 
-	user := &domain.User{}
-	err := r.pool.QueryRow(ctx, query, email).Scan(
-		&user.ID,
-		&user.Email,
-		&user.PasswordHash,
-		&user.FullName,
-		&user.Role,
-		&user.IsEmailVerified,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, domain.ErrUserNotFound
-	}
+	id, err := parseUUID(supabaseUserID)
 	if err != nil {
-		return nil, err
-	}
-
-	return user, nil
-}
-
-func (r *AuthRepository) MarkEmailVerified(ctx context.Context, userID string) error {
-	const query = `UPDATE users SET is_email_verified = TRUE WHERE id = $1 AND is_email_verified = FALSE`
-	id, err := parseUUID(userID)
-	if err != nil {
-		return fmt.Errorf("parse user ID: %w", err)
-	}
-	result, err := r.pool.Exec(ctx, query, id)
-	if err != nil {
-		return err
-	}
-	if result.RowsAffected() == 0 {
-		user, findErr := r.findByID(ctx, userID)
-		if findErr != nil {
-			return findErr
-		}
-		if user.IsEmailVerified {
-			return nil
-		}
-		return domain.ErrUserNotFound
-	}
-	return nil
-}
-
-func (r *AuthRepository) findByID(ctx context.Context, userID string) (*domain.User, error) {
-	const query = `SELECT id::text, email, password_hash, full_name, role, is_email_verified FROM users WHERE id = $1`
-
-	id, err := parseUUID(userID)
-	if err != nil {
-		return nil, fmt.Errorf("parse user ID: %w", err)
+		return nil, fmt.Errorf("parse Supabase user ID: %w", err)
 	}
 	user := &domain.User{}
 	err = r.pool.QueryRow(ctx, query, id).Scan(
 		&user.ID,
+		&user.SupabaseUserID,
 		&user.Email,
 		&user.PasswordHash,
 		&user.FullName,
@@ -116,6 +84,7 @@ func (r *AuthRepository) findByID(ctx context.Context, userID string) (*domain.U
 	if err != nil {
 		return nil, err
 	}
+
 	return user, nil
 }
 

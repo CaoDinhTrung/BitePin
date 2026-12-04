@@ -3,8 +3,8 @@ import 'package:injectable/injectable.dart';
 
 import '../../domain/abs_repositories/i_auth_repository.dart';
 import '../../domain/core/either.dart';
+import '../../domain/entities/user_entity.dart';
 import '../../domain/value_objects/email_address.dart';
-import '../../domain/value_objects/otp_code.dart';
 import 'verify_email_state.dart';
 
 @injectable
@@ -13,78 +13,54 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
 
   final IAuthRepository _repository;
 
-  Future<void> verify({required String email, required String code}) async {
+  Future<void> confirmationLinkOpened() async {
+    if (state.status == VerifyEmailStatus.verifying ||
+        state.status == VerifyEmailStatus.verified) {
+      return;
+    }
     emit(
-      state.copyWith(
-        status: VerifyEmailStatus.verifying,
-        clearMessage: true,
-      ),
+      state.copyWith(status: VerifyEmailStatus.verifying, clearMessage: true),
     );
-    try {
-      final Either<Failure, bool> result = await _repository.verifyEmail(
-        email: EmailAddress(email),
-        code: OtpCode(code),
-      );
-      result.fold(
-        (Failure failure) => emit(
-          state.copyWith(
-            status: VerifyEmailStatus.failure,
-            message: failure.message,
-          ),
-        ),
-        (bool verified) => emit(
-          state.copyWith(
-            status: verified
-                ? VerifyEmailStatus.verified
-                : VerifyEmailStatus.failure,
-            message: verified ? null : 'Email verification was not confirmed.',
-          ),
-        ),
-      );
-    } on FormatException catch (exception) {
-      emit(
+    final Either<Failure, User?> result = await _repository.restoreSession();
+    result.fold(
+      (Failure failure) => emit(
         state.copyWith(
           status: VerifyEmailStatus.failure,
-          message: exception.message,
+          message: failure.message,
         ),
-      );
-    }
+      ),
+      (User? user) => emit(
+        user != null && user.isEmailVerified
+            ? state.copyWith(status: VerifyEmailStatus.verified)
+            : state.copyWith(
+                status: VerifyEmailStatus.failure,
+                message: 'Không thể xác nhận phiên đăng nhập. Hãy mở link mới nhất hoặc đăng nhập lại.',
+              ),
+      ),
+    );
   }
 
-  Future<void> resend({required String email}) async {
+  Future<void> resendConfirmationLink({required String email}) async {
     emit(
-      state.copyWith(
-        status: VerifyEmailStatus.resending,
-        clearMessage: true,
-      ),
+      state.copyWith(status: VerifyEmailStatus.resending, clearMessage: true),
     );
-    try {
-      final Either<Failure, bool> result = await _repository.resendOtp(
-        email: EmailAddress(email),
-      );
-      result.fold(
-        (Failure failure) => emit(
-          state.copyWith(
-            status: VerifyEmailStatus.failure,
-            message: failure.message,
-          ),
-        ),
-        (bool sent) => emit(
-          state.copyWith(
-            status: sent
-                ? VerifyEmailStatus.otpResent
-                : VerifyEmailStatus.failure,
-            message: sent ? null : 'OTP resend was not confirmed.',
-          ),
-        ),
-      );
-    } on FormatException catch (exception) {
-      emit(
+    final Either<Failure, bool> result = await _repository
+        .resendConfirmationLink(email: EmailAddress(email));
+    result.fold(
+      (Failure failure) => emit(
         state.copyWith(
           status: VerifyEmailStatus.failure,
-          message: exception.message,
+          message: failure.message,
         ),
-      );
-    }
+      ),
+      (bool sent) => emit(
+        state.copyWith(
+          status: sent
+              ? VerifyEmailStatus.linkResent
+              : VerifyEmailStatus.failure,
+          message: sent ? null : 'Confirmation link could not be resent.',
+        ),
+      ),
+    );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'infrastructure/core/di/injection.dart';
 import 'presentation/core/design_system.dart';
@@ -11,6 +12,22 @@ import 'presentation/pages/auth/login_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
+  final String supabaseUrl = dotenv.env['SUPABASE_URL']?.trim() ?? '';
+  final String supabasePublishableKey =
+      dotenv.env['SUPABASE_PUBLISHABLE_KEY']?.trim() ?? '';
+  final String authRedirectUrl =
+      dotenv.env['SUPABASE_AUTH_REDIRECT_URL']?.trim() ?? '';
+  if (supabaseUrl.isEmpty ||
+      supabasePublishableKey.isEmpty ||
+      (!kIsWeb && authRedirectUrl.isEmpty)) {
+    throw StateError(
+      'Supabase URL, publishable key, and native auth redirect are required.',
+    );
+  }
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  );
   final mapboxToken = dotenv.maybeGet('MAPBOX_PUBLIC_TOKEN') ?? '';
   if (mapboxToken.startsWith('pk.') &&
       !mapboxToken.contains('example') &&

@@ -23,18 +23,8 @@ type Config struct {
 
 	RateLimitPerMinute int
 
-	JWTPrivateKey            string
-	JWTPublicKey             string
-	JWTAccessTokenTTLMinutes int
-	JWTRefreshTokenTTLHours  int
-	JWTIssuer                string
-
-	SMTPHost      string
-	SMTPPort      string
-	SMTPUser      string
-	SMTPPassword  string
-	SMTPFromEmail string
-	SMTPFromName  string
+	SupabaseURL            string
+	SupabasePublishableKey string
 
 	R2AccountID       string
 	R2AccessKeyID     string
@@ -67,18 +57,8 @@ func Load() *Config {
 
 		RateLimitPerMinute: getEnvAsInt("RATE_LIMIT_PER_MINUTE", 120),
 
-		JWTPrivateKey:            getEnv("JWT_PRIVATE_KEY", ""),
-		JWTPublicKey:             getEnv("JWT_PUBLIC_KEY", ""),
-		JWTAccessTokenTTLMinutes: getEnvAsInt("JWT_ACCESS_TOKEN_TTL_MINUTES", 15),
-		JWTRefreshTokenTTLHours:  getEnvAsInt("JWT_REFRESH_TOKEN_TTL_HOURS", 720),
-		JWTIssuer:                getEnv("JWT_ISSUER", "bitepin-auth"),
-
-		SMTPHost:      getEnv("SMTP_HOST", "smtp.gmail.com"),
-		SMTPPort:      getEnv("SMTP_PORT", "587"),
-		SMTPUser:      getEnv("SMTP_USER", ""),
-		SMTPPassword:  getEnv("SMTP_PASSWORD", ""),
-		SMTPFromEmail: getEnv("SMTP_FROM_EMAIL", ""),
-		SMTPFromName:  getEnv("SMTP_FROM_NAME", "BitePin"),
+		SupabaseURL:            getEnv("SUPABASE_URL", ""),
+		SupabasePublishableKey: getEnv("SUPABASE_PUBLISHABLE_KEY", ""),
 
 		R2AccountID:       getEnv("R2_ACCOUNT_ID", ""),
 		R2AccessKeyID:     getEnv("R2_ACCESS_KEY_ID", ""),

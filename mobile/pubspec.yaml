@@ -36,7 +36,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   dio: ^5.11.1
   retrofit: ^4.10.0
-  flutter_secure_storage: ^11.2.0
   get_it: ^9.3.0
   injectable: ^3.0.0
   dartz: ^0.10.1
@@ -51,6 +50,7 @@ dependencies:
   flutter_map: ^8.2.2
   latlong2: ^0.9.1
   flutter_dotenv: ^6.0.0
+  supabase_flutter: ^2.18.3
   geolocator: ^14.0.2
   url_launcher: ^6.3.2
   pretty_dio_logger: ^1.4.0

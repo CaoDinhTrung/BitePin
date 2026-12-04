@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/auth_api_service.dart';
 import '../../services/store_api_service.dart';
@@ -23,7 +23,7 @@ void configureDependencies() => getIt.init();
 @module
 abstract class RegisterModule {
   @lazySingleton
-  FlutterSecureStorage get secureStorage => const FlutterSecureStorage();
+  SupabaseClient get supabaseClient => Supabase.instance.client;
 
   @lazySingleton
   PrettyDioLogger get prettyDioLogger => PrettyDioLogger(
@@ -45,12 +45,10 @@ abstract class RegisterModule {
 
   @lazySingleton
   RefreshTokenInterceptor refreshTokenInterceptor(
-    FlutterSecureStorage secureStorage,
+    SupabaseClient supabaseClient,
     @Named('refreshDio') Dio refreshDio,
-  ) => RefreshTokenInterceptor(
-    secureStorage: secureStorage,
-    refreshDio: refreshDio,
-  );
+  ) =>
+      RefreshTokenInterceptor(supabase: supabaseClient, refreshDio: refreshDio);
 
   @lazySingleton
   Dio dio(

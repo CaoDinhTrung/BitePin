@@ -26,6 +26,12 @@ class _LoginPageState extends State<LoginPage> {
   late final AuthBloc _authBloc = getIt<AuthBloc>();
 
   @override
+  void initState() {
+    super.initState();
+    _authBloc.add(const AuthSessionRestoreRequested());
+  }
+
+  @override
   void dispose() {
     _authBloc.close();
     _emailController.dispose();

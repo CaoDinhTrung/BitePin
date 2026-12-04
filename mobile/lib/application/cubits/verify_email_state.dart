@@ -2,10 +2,10 @@ import 'package:equatable/equatable.dart';
 
 enum VerifyEmailStatus {
   initial,
+  resending,
   verifying,
   verified,
-  resending,
-  otpResent,
+  linkResent,
   failure,
 }
 

@@ -1,35 +1,48 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:injectable/injectable.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
-import '../../../domain/entities/auth_session_entity.dart';
 import '../../../domain/entities/user_entity.dart';
-import '../../dtos/auth_token_dto.dart';
+import '../../../domain/value_objects/email_address.dart';
+import '../../../domain/value_objects/full_name.dart';
+import '../../../domain/value_objects/user_role.dart';
 import '../../dtos/user_dto.dart';
 import '../../services/auth_api_service.dart';
 import 'i_auth_remote_data_source.dart';
 
 @LazySingleton(as: IAuthRemoteDataSource)
 class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
-  const AuthRemoteDataSourceImpl(this._apiService);
+  const AuthRemoteDataSourceImpl(this._supabase, this._apiService);
 
+  final SupabaseClient _supabase;
   final AuthApiService _apiService;
 
   @override
-  Future<AuthSession> login({
-    required String email,
-    required String password,
-  }) async {
-    final Object? response = await _apiService.login(
-      <String, dynamic>{'email': email, 'password': password},
-    );
-    final Map<String, dynamic> data = _responseData(response);
-    final Object? user = data['user'];
-    if (user is! Map<String, dynamic>) {
-      throw const FormatException('Login response does not contain a user.');
+  Future<User?> restoreSession() async {
+    if (_supabase.auth.currentSession == null) return null;
+    return _readProfile(await _apiService.session());
+  }
+
+  @override
+  Future<User> login({required String email, required String password}) async {
+    try {
+      final AuthResponse response = await _supabase.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+      final supabaseUser = response.user;
+      if (supabaseUser == null ||
+          supabaseUser.emailConfirmedAt == null ||
+          supabaseUser.emailConfirmedAt!.isEmpty) {
+        throw const FormatException(
+          'Please verify your email before signing in.',
+        );
+      }
+      return _readProfile(await _apiService.session());
+    } on AuthException catch (exception) {
+      throw FormatException(exception.message);
     }
-    return AuthSession(
-      user: UserDto.fromJson(user).toDomain(),
-      tokens: AuthTokenDto.fromJson(data).toDomain(),
-    );
   }
 
   @override
@@ -37,76 +50,120 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
     required String email,
     required String password,
     required String fullName,
-    required String role,
+    required UserRole role,
   }) async {
-    final Object? response = await _apiService.register(
-      <String, dynamic>{
-        'email': email,
-        'password': password,
-        'full_name': fullName,
-        'role': role,
-      },
-    );
-    final Object? user = _responseData(response)['user'];
+    try {
+      final AuthResponse response = await _supabase.auth.signUp(
+        email: email,
+        password: password,
+        emailRedirectTo: _emailRedirectTo,
+        data: <String, dynamic>{
+          'full_name': fullName,
+          'requested_role': role.apiValue,
+        },
+      );
+      final supabaseUser = response.user;
+      if (supabaseUser == null) {
+        throw const FormatException(
+          'Supabase did not return a registered user.',
+        );
+      }
+      if (supabaseUser.identities?.isEmpty ?? false) {
+        throw const FormatException(
+          'Supabase did not accept a new signup. Try signing in or requesting a new confirmation link.',
+        );
+      }
+      if (response.session != null) {
+        await _supabase.auth.signOut(scope: SignOutScope.local);
+        throw const FormatException(
+          'Supabase returned an active session during registration. Enable '
+          'Confirm email in Supabase Auth so signup requires the email link.',
+        );
+      }
+      return User(
+        id: supabaseUser.id,
+        email: EmailAddress(supabaseUser.email ?? email),
+        fullName: FullName(fullName),
+        role: role,
+        isEmailVerified: supabaseUser.emailConfirmedAt?.isNotEmpty ?? false,
+      );
+    } on AuthException catch (exception) {
+      throw FormatException(_authErrorMessage(exception));
+    }
+  }
+
+  @override
+  Future<bool> resendConfirmationLink({required String email}) async {
+    try {
+      await _supabase.auth.resend(
+        type: OtpType.signup,
+        email: email,
+        emailRedirectTo: _emailRedirectTo,
+      );
+      return true;
+    } on AuthException catch (exception) {
+      throw FormatException(_authErrorMessage(exception));
+    }
+  }
+
+  @override
+  Future<bool> logout() async {
+    try {
+      await _supabase.auth.signOut();
+      return true;
+    } on AuthException catch (exception) {
+      throw FormatException(exception.message);
+    }
+  }
+
+  User _readProfile(Object? response) {
+    final Map<String, dynamic> data = _responseData(response);
+    final Object? user = data['user'];
     if (user is! Map<String, dynamic>) {
       throw const FormatException(
-        'Registration response does not contain a user.',
+        'Auth session response does not contain a user.',
       );
     }
     return UserDto.fromJson(user).toDomain();
   }
 
-  @override
-  Future<bool> verifyEmail({required String email, required String code}) async {
-    final Object? response = await _apiService.verifyEmail(
-      <String, dynamic>{'email': email, 'code': code},
-    );
-    final Object? verified = _responseData(response)['is_email_verified'];
-    if (verified is! bool) {
-      throw const FormatException(
-        'Email verification response is incomplete.',
-      );
-    }
-    return verified;
-  }
-
-  @override
-  Future<bool> resendOtp({required String email}) async {
-    final Object? response = await _apiService.resendOtp(
-      <String, dynamic>{'email': email},
-    );
-    _responseData(response);
-    return true;
-  }
-
-  @override
-  Future<bool> logout({required String refreshToken}) async {
-    final Object? response = await _apiService.logout(
-      <String, dynamic>{'refresh_token': refreshToken},
-    );
-    _responseData(response);
-    return true;
-  }
-
   Map<String, dynamic> _responseData(Object? response) {
-    if (response is! Map<String, dynamic>) {
-      throw const FormatException(
-        'Authentication response is not a JSON map.',
-      );
-    }
-    if (response['success'] != true) {
-      final Object? message = response['message'];
+    if (response is! Map<String, dynamic> || response['success'] != true) {
+      final Object? message = response is Map<String, dynamic>
+          ? response['message']
+          : null;
       throw FormatException(
         message is String ? message : 'Authentication request failed.',
       );
     }
     final Object? data = response['data'];
-    if (data == null) {
-      return <String, dynamic>{};
-    }
     if (data is! Map<String, dynamic>) {
       throw const FormatException('Authentication response data is invalid.');
     }
     return data;
+  }
+}
+
+String get _emailRedirectTo {
+  if (kIsWeb) return Uri.base.origin;
+  final String? redirectTo = dotenv.env['SUPABASE_AUTH_REDIRECT_URL']?.trim();
+  if (redirectTo == null || redirectTo.isEmpty) {
+    throw const FormatException('SUPABASE_AUTH_REDIRECT_URL is required.');
+  }
+  return redirectTo;
+}
+
+String _authErrorMessage(AuthException exception) {
+  switch (exception.code) {
+    case 'email_address_not_authorized':
+      return 'Supabase blocked this email because the project uses its '
+          'restricted default email sender. Configure a custom SMTP provider '
+          'in Supabase Auth settings.';
+    case 'over_email_send_rate_limit':
+    case 'email_rate_limit_exceeded':
+      return 'Supabase email sending is rate-limited. Wait before retrying or '
+          'configure a custom SMTP provider.';
+    default:
+      return exception.message;
   }
 }
