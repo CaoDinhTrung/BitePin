@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../jwt_expiry.dart';
+
 class RefreshTokenInterceptor extends Interceptor {
   RefreshTokenInterceptor({
     required this._secureStorage,
@@ -9,6 +11,8 @@ class RefreshTokenInterceptor extends Interceptor {
 
   static const String _accessTokenKey = 'access_token';
   static const String _refreshTokenKey = 'refresh_token';
+  static const String _expiredAtKey = 'expired_at';
+  static const String _userRoleKey = 'user_role';
   static const String _retryAfterRefreshKey = 'retried_after_token_refresh';
   static const String _refreshPath = '/api/v1/auth/refresh';
 
@@ -86,6 +90,15 @@ class RefreshTokenInterceptor extends Interceptor {
 
     await _secureStorage.write(key: _accessTokenKey, value: tokens.access);
     await _secureStorage.write(key: _refreshTokenKey, value: tokens.refresh);
+    final DateTime? expiredAt = readJwtExpiry(tokens.access);
+    if (expiredAt == null) {
+      await _secureStorage.delete(key: _expiredAtKey);
+    } else {
+      await _secureStorage.write(
+        key: _expiredAtKey,
+        value: expiredAt.toIso8601String(),
+      );
+    }
 
     await _retryRequest(request, tokens.access, handler);
   }
@@ -122,15 +135,19 @@ class RefreshTokenInterceptor extends Interceptor {
       _refreshPath,
       data: <String, String>{'refresh_token': refreshToken},
     );
-    final dynamic data = response.data;
-    if (data is! Map<String, dynamic>) {
+    final Object? body = response.data;
+    if (body is! Map<String, dynamic>) {
       throw const FormatException(
         'Expected a JSON object in refresh response.',
       );
     }
+    final Object? payload = body['data'];
+    final Map<String, dynamic> data = payload is Map<String, dynamic>
+        ? payload
+        : body;
 
-    final dynamic accessToken = data['access_token'];
-    final dynamic rotatedRefreshToken = data['refresh_token'];
+    final Object? accessToken = data['access_token'];
+    final Object? rotatedRefreshToken = data['refresh_token'];
     if (accessToken is! String ||
         accessToken.isEmpty ||
         rotatedRefreshToken is! String ||
@@ -145,6 +162,8 @@ class RefreshTokenInterceptor extends Interceptor {
   Future<void> _clearTokens() async {
     await _secureStorage.delete(key: _accessTokenKey);
     await _secureStorage.delete(key: _refreshTokenKey);
+    await _secureStorage.delete(key: _expiredAtKey);
+    await _secureStorage.delete(key: _userRoleKey);
   }
 }
 

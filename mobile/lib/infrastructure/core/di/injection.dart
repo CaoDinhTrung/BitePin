@@ -5,6 +5,7 @@ import 'package:injectable/injectable.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
+import '../../services/auth_api_service.dart';
 import '../interceptors/refresh_token_interceptor.dart';
 import 'injection.config.dart';
 
@@ -29,6 +30,9 @@ abstract class RegisterModule {
     responseHeader: false,
     responseBody: false,
   );
+
+  @lazySingleton
+  AuthApiService authApiService(Dio dio) => AuthApiService(dio);
 
   @lazySingleton
   @Named('refreshDio')
