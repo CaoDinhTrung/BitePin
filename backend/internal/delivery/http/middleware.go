@@ -3,6 +3,7 @@ package httpdelivery
 import (
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -42,7 +43,7 @@ func SecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func CORS(allowedOrigins []string) Middleware {
+func CORS(allowedOrigins []string, allowDevelopmentLocalhost bool) Middleware {
 	allowed := make(map[string]struct{}, len(allowedOrigins))
 	allowAll := false
 
@@ -64,7 +65,8 @@ func CORS(allowedOrigins []string) Middleware {
 			if origin != "" {
 				if allowAll {
 					w.Header().Set("Access-Control-Allow-Origin", "*")
-				} else if _, ok := allowed[origin]; ok {
+				} else if _, ok := allowed[origin]; ok ||
+					(allowDevelopmentLocalhost && isDevelopmentLocalhostOrigin(origin)) {
 					w.Header().Set("Access-Control-Allow-Origin", origin)
 					w.Header().Set("Vary", "Origin")
 					w.Header().Set("Access-Control-Allow-Credentials", "true")
@@ -80,6 +82,21 @@ func CORS(allowedOrigins []string) Middleware {
 			}
 			next.ServeHTTP(w, r)
 		})
+	}
+}
+
+func isDevelopmentLocalhostOrigin(origin string) bool {
+	parsed, err := url.Parse(origin)
+	if err != nil || parsed.Scheme != "http" || parsed.Host == "" ||
+		parsed.User != nil || parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return false
+	}
+
+	switch strings.ToLower(parsed.Hostname()) {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	default:
+		return false
 	}
 }
 

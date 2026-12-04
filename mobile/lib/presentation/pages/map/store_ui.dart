@@ -71,10 +71,10 @@ class StoreImage extends StatelessWidget {
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
-      child: store.image.isEmpty
+      child: store.thumbnailUrl.isEmpty
           ? placeholder()
           : Image.network(
-              store.image,
+              store.thumbnailUrl,
               width: size,
               height: size,
               fit: BoxFit.cover,

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../application/cubits/stores_cubit.dart';
+import '../../../application/blocs/map_discovery_bloc.dart';
+import '../../../application/cubits/merchant_store_cubit.dart';
+import '../../../infrastructure/core/di/injection.dart';
+import '../../../domain/abs_repositories/i_store_repository.dart';
 import '../../core/design_system.dart';
 import '../design_system_showcase_page.dart';
 import '../merchant_stores/merchant_stores_page.dart';
@@ -22,8 +25,15 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => StoresCubit(),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: <BlocProvider<dynamic>>[
+      BlocProvider<MapDiscoveryBloc>(
+        create: (_) => MapDiscoveryBloc(getIt<IStoreRepository>()),
+      ),
+      BlocProvider<MerchantStoreCubit>(
+        create: (_) => MerchantStoreCubit(getIt<IStoreRepository>()),
+      ),
+    ],
     child: Scaffold(
       body: SafeArea(
         child: Column(

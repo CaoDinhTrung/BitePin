@@ -46,7 +46,7 @@ func NewRouter(cfg *config.Config, authHandler *AuthHandler, storeHandler *Store
 		mux,
 		Recovery,
 		SecurityHeaders,
-		CORS(cfg.Origins),
+		CORS(cfg.Origins, cfg.AppEnv == "development"),
 		RateLimiter(cfg.RateLimitPerMinute, time.Minute),
 	)
 }

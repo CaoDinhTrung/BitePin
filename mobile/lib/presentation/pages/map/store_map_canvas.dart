@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' hide Size;
 import '../../../domain/entities/store_entity.dart';
+import '../../../domain/value_objects/store_coordinates.dart';
 import '../../core/design_system.dart';
 import 'store_ui.dart';
 
@@ -17,11 +18,14 @@ class StoreMapCanvas extends StatefulWidget {
     this.onStoreTap,
     this.onLocationPicked,
     this.pickedLocation,
+    this.onViewportChanged,
   });
   final List<Store> stores;
   final ValueChanged<Store>? onStoreTap;
   final void Function(double latitude, double longitude)? onLocationPicked;
   final (double, double)? pickedLocation;
+  final void Function(StoreCoordinates southWest, StoreCoordinates northEast)?
+  onViewportChanged;
   @override
   State<StoreMapCanvas> createState() => _StoreMapCanvasState();
 }
@@ -69,6 +73,40 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
     }
   }
 
+  Future<void> _reportViewport(Size size) async {
+    final map = _map;
+    final callback = widget.onViewportChanged;
+    if (map == null || callback == null) return;
+    try {
+      final corners = await Future.wait(<Future<Point>>[
+        map.coordinateForPixel(ScreenCoordinate(x: 0, y: 0)),
+        map.coordinateForPixel(ScreenCoordinate(x: size.width, y: size.height)),
+      ]);
+      final first = corners[0].coordinates;
+      final second = corners[1].coordinates;
+      callback(
+        StoreCoordinates(
+          latitude: first.lat.toDouble() < second.lat.toDouble()
+              ? first.lat.toDouble()
+              : second.lat.toDouble(),
+          longitude: first.lng.toDouble() < second.lng.toDouble()
+              ? first.lng.toDouble()
+              : second.lng.toDouble(),
+        ),
+        StoreCoordinates(
+          latitude: first.lat.toDouble() > second.lat.toDouble()
+              ? first.lat.toDouble()
+              : second.lat.toDouble(),
+          longitude: first.lng.toDouble() > second.lng.toDouble()
+              ? first.lng.toDouble()
+              : second.lng.toDouble(),
+        ),
+      );
+    } catch (_) {
+      // A later map idle event will retry if the camera is not ready yet.
+    }
+  }
+
   @override
   void dispose() {
     _revision++;
@@ -104,9 +142,13 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
                 onMapCreated: (map) {
                   _map = map;
                   unawaited(_project());
+                  unawaited(_reportViewport(size));
                 },
                 onCameraChangeListener: (_) => unawaited(_project()),
-                onMapIdleListener: (_) => unawaited(_project()),
+                onMapIdleListener: (_) {
+                  unawaited(_project());
+                  unawaited(_reportViewport(size));
+                },
               )
             else
               CustomPaint(painter: _MapPainter(dark)),

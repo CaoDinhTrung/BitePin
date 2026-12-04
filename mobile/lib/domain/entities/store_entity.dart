@@ -1,21 +1,34 @@
 enum StoreCategory {
-  food('Quán ăn'),
-  drink('Đồ uống'),
-  spa('Spa'),
-  barber('Barber'),
-  nail('Nail');
+  food('FOOD', 'Quán ăn'),
+  drink('DRINK', 'Đồ uống'),
+  spa('SPA', 'Spa'),
+  barber('BARBER', 'Barber'),
+  nail('NAIL', 'Nail');
 
-  const StoreCategory(this.label);
+  const StoreCategory(this.apiValue, this.label);
+  final String apiValue;
   final String label;
+
+  static StoreCategory fromApi(String value) => StoreCategory.values.firstWhere(
+    (category) => category.apiValue == value.toUpperCase(),
+    orElse: () => throw FormatException('Unknown store category: $value'),
+  );
 }
 
 enum StoreAvailability {
-  open('Quán đang mở'),
-  temporary('Đóng cửa đột xuất'),
-  holiday('Nghỉ lễ');
+  open('OPEN', 'Quán đang mở'),
+  temporary('TEMP_CLOSED', 'Đóng cửa đột xuất'),
+  holiday('HOLIDAY', 'Nghỉ lễ');
 
-  const StoreAvailability(this.label);
+  const StoreAvailability(this.apiValue, this.label);
+  final String apiValue;
   final String label;
+
+  static StoreAvailability fromApi(String value) =>
+      StoreAvailability.values.firstWhere(
+        (status) => status.apiValue == value.toUpperCase(),
+        orElse: () => throw FormatException('Unknown store status: $value'),
+      );
 }
 
 class Store {
@@ -23,38 +36,38 @@ class Store {
     required this.id,
     required this.name,
     required this.category,
-    required this.address,
+    required this.status,
     required this.latitude,
     required this.longitude,
-    required this.status,
-    required this.image,
-    this.isOwned = false,
+    required this.address,
+    required this.thumbnailUrl,
   });
+
   final String id;
   final String name;
   final StoreCategory category;
-  final String address;
+  final StoreAvailability status;
   final double latitude;
   final double longitude;
-  final StoreAvailability status;
-  final String image;
-  final bool isOwned;
+  final String address;
+  final String thumbnailUrl;
+
   Store copyWith({
     String? name,
     StoreCategory? category,
-    String? address,
+    StoreAvailability? status,
     double? latitude,
     double? longitude,
-    StoreAvailability? status,
+    String? address,
+    String? thumbnailUrl,
   }) => Store(
     id: id,
     name: name ?? this.name,
     category: category ?? this.category,
-    address: address ?? this.address,
+    status: status ?? this.status,
     latitude: latitude ?? this.latitude,
     longitude: longitude ?? this.longitude,
-    status: status ?? this.status,
-    image: image,
-    isOwned: isOwned,
+    address: address ?? this.address,
+    thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
   );
 }
