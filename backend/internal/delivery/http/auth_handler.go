@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 
 	"github.com/bitepin/backend/internal/domain"
@@ -196,6 +197,7 @@ func writeAuthError(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrInvalidRegistration):
 		response.WriteError(w, apperror.NewBadRequest("invalid registration details", err))
 	default:
+		log.Printf("auth request failed: %v", err)
 		response.WriteError(w, apperror.NewInternal("authentication request failed", err))
 	}
 }

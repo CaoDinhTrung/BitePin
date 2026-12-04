@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"strconv"
 	"strings"
@@ -9,10 +10,10 @@ import (
 )
 
 type Config struct {
-	AppName   string
-	AppEnv    string
-	AppPort   string
-	Origins   []string
+	AppName string
+	AppEnv  string
+	AppPort string
+	Origins []string
 
 	DatabaseURL string
 	DBMaxConns  int32
@@ -22,39 +23,41 @@ type Config struct {
 
 	RateLimitPerMinute int
 
-	JWTPrivateKey              string
-	JWTPublicKey               string
-	JWTAccessTokenTTLMinutes   int
-	JWTRefreshTokenTTLHours    int
-	JWTIssuer                  string
+	JWTPrivateKey            string
+	JWTPublicKey             string
+	JWTAccessTokenTTLMinutes int
+	JWTRefreshTokenTTLHours  int
+	JWTIssuer                string
 
-	SMTPHost     string
-	SMTPPort     string
-	SMTPUser     string
-	SMTPPassword string
+	SMTPHost      string
+	SMTPPort      string
+	SMTPUser      string
+	SMTPPassword  string
 	SMTPFromEmail string
 	SMTPFromName  string
 
-	R2AccountID      string
-	R2AccessKeyID    string
+	R2AccountID       string
+	R2AccessKeyID     string
 	R2SecretAccessKey string
-	R2BucketName     string
-	R2PublicBaseURL  string
+	R2BucketName      string
+	R2PublicBaseURL   string
 
-	CloudinaryCloudName  string
-	CloudinaryAPIKey     string
-	CloudinaryAPISecret  string
+	CloudinaryCloudName    string
+	CloudinaryAPIKey       string
+	CloudinaryAPISecret    string
 	CloudinaryUploadFolder string
 }
 
 func Load() *Config {
-	_ = godotenv.Load()
+	if err := godotenv.Load(); errors.Is(err, os.ErrNotExist) {
+		_ = godotenv.Load("../.env")
+	}
 
 	return &Config{
-		AppName:   getEnv("APP_NAME", "bitepin-api"),
-		AppEnv:    getEnv("APP_ENV", "development"),
-		AppPort:   getEnv("APP_PORT", "8080"),
-		Origins:   parseCSV(getEnv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:8080")),
+		AppName: getEnv("APP_NAME", "bitepin-api"),
+		AppEnv:  getEnv("APP_ENV", "development"),
+		AppPort: getEnv("APP_PORT", "8080"),
+		Origins: parseCSV(getEnv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:8080")),
 
 		DatabaseURL: getEnv("DATABASE_URL", "postgres://bitepin_user:change_me@localhost:5432/bitepin_db?sslmode=disable"),
 		DBMaxConns:  int32(getEnvAsInt("DB_MAX_CONNS", 25)),
@@ -83,9 +86,9 @@ func Load() *Config {
 		R2BucketName:      getEnv("R2_BUCKET_NAME", "bitepin-images"),
 		R2PublicBaseURL:   getEnv("R2_PUBLIC_BASE_URL", ""),
 
-		CloudinaryCloudName:   getEnv("CLOUDINARY_CLOUD_NAME", ""),
-		CloudinaryAPIKey:      getEnv("CLOUDINARY_API_KEY", ""),
-		CloudinaryAPISecret:   getEnv("CLOUDINARY_API_SECRET", ""),
+		CloudinaryCloudName:    getEnv("CLOUDINARY_CLOUD_NAME", ""),
+		CloudinaryAPIKey:       getEnv("CLOUDINARY_API_KEY", ""),
+		CloudinaryAPISecret:    getEnv("CLOUDINARY_API_SECRET", ""),
 		CloudinaryUploadFolder: getEnv("CLOUDINARY_UPLOAD_FOLDER", "bitepin/discovery_videos"),
 	}
 }
