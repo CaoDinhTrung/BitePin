@@ -17,6 +17,7 @@ import (
 	"github.com/bitepin/backend/internal/repository/postgres"
 	redisrepo "github.com/bitepin/backend/internal/repository/redis"
 	authusecase "github.com/bitepin/backend/internal/usecase/auth"
+	storeusecase "github.com/bitepin/backend/internal/usecase/store"
 )
 
 func main() {
@@ -69,7 +70,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("Auth configuration invalid: %v", err)
 	}
-	router := httpdelivery.NewRouter(cfg, httpdelivery.NewAuthHandler(authService), jwtService)
+	storeService := storeusecase.NewService(postgres.NewStoreRepository(pgPool), redisrepo.NewStoreCache(redisClient))
+	router := httpdelivery.NewRouter(cfg, httpdelivery.NewAuthHandler(authService), httpdelivery.NewStoreHandler(storeService), jwtService)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.AppPort,
