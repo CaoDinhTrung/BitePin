@@ -126,11 +126,10 @@ class _RegisterPageState extends State<RegisterPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Align(
-                        alignment: Alignment.centerLeft,
+                      Center(
                         child: Image.asset(
-                          'assets/logos/logo_bitepin_horizontal.png',
-                          height: 54,
+                          'assets/logos/logo_bitepin_vertical.png',
+                          height: 75.6,
                           fit: BoxFit.contain,
                         ),
                       ),
@@ -293,20 +292,18 @@ class _RoleBenefitCard extends StatelessWidget {
     final IconData icon = isCustomer
         ? Icons.map_rounded
         : Icons.store_mall_directory_rounded;
-    final String title = isCustomer
-        ? 'Khám phá địa điểm quanh bạn'
-        : 'Đưa cửa hàng của bạn lên bản đồ';
+    final String title = isCustomer ? 'Customer' : 'Merchant';
     final String description = isCustomer
-        ? 'Tìm quán trên bản đồ, chia sẻ trải nghiệm và nhận huy hiệu.'
-        : 'Đăng tối đa 3 cửa hàng và quản lý trạng thái hoạt động.';
+        ? 'Khám phá địa điểm và chia sẻ trải nghiệm của bạn.'
+        : 'Tạo cửa hàng và quản lý hoạt động kinh doanh.';
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: tokens.brand.withValues(alpha: 0.08),
+        color: tokens.brandSoft,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: tokens.brand.withValues(alpha: 0.18)),
+        border: Border.all(color: tokens.brand, width: 1.5),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,11 +322,19 @@ class _RoleBenefitCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  title,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: tokens.brandStrong,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.check_circle_rounded, color: tokens.brand),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(

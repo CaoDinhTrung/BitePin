@@ -261,9 +261,9 @@ class _BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/logos/logo_bitepin_horizontal.png',
-      height: 54,
-      alignment: Alignment.centerLeft,
+      'assets/logos/logo_bitepin_vertical.png',
+      height: 75.6,
+      alignment: Alignment.center,
       fit: BoxFit.contain,
     );
   }
