@@ -10,6 +10,7 @@ import (
 	authusecase "github.com/bitepin/backend/internal/usecase/auth"
 	"github.com/bitepin/backend/pkg/apperror"
 	"github.com/bitepin/backend/pkg/response"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type AuthHandler struct {
@@ -41,6 +42,7 @@ func (h *AuthHandler) Session(w http.ResponseWriter, r *http.Request) {
 	_, token, _ := strings.Cut(strings.TrimSpace(r.Header.Get("Authorization")), " ")
 	userInfo, err := h.userProvider.GetUser(r.Context(), strings.TrimSpace(token))
 	if err != nil {
+		log.Printf("auth Supabase user lookup failed: error_type=%T", err)
 		response.WriteError(w, apperror.NewInternal("Supabase Auth is unavailable or rejected the session", nil))
 		return
 	}
@@ -57,7 +59,6 @@ func (h *AuthHandler) Session(w http.ResponseWriter, r *http.Request) {
 		userInfo.UserID,
 		userInfo.Email,
 		userInfo.FullName,
-		userInfo.RequestedRole,
 	)
 	if err != nil {
 		writeAuthError(w, err)
@@ -85,7 +86,12 @@ func writeAuthError(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrInvalidRegistration):
 		response.WriteError(w, apperror.NewBadRequest("invalid Supabase account details", err))
 	default:
-		log.Printf("auth profile synchronization failed: %v", err)
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			log.Printf("auth profile synchronization failed: postgres_sqlstate=%s", pgErr.Code)
+		} else {
+			log.Printf("auth profile synchronization failed: error_type=%T", err)
+		}
 		response.WriteError(w, apperror.NewInternal("authentication profile synchronization failed", err))
 	}
 }

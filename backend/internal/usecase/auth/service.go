@@ -18,7 +18,7 @@ func NewService(users domain.AuthUserRepository) *Service {
 
 func (s *Service) SyncSupabaseUser(
 	ctx context.Context,
-	userID, email, fullName, requestedRole string,
+	userID, email, fullName string,
 ) (*domain.User, error) {
 	userID = strings.TrimSpace(userID)
 	email = normalizeEmail(email)
@@ -35,11 +35,9 @@ func (s *Service) SyncSupabaseUser(
 			fullName = fullName[:at]
 		}
 	}
-	role := domain.Role(strings.ToUpper(strings.TrimSpace(requestedRole)))
-	if !role.IsValid() {
-		role = domain.RoleCustomer
-	}
-	user, err := s.users.SyncSupabaseUser(ctx, userID, email, fullName, role)
+	// Signup metadata is user controlled. New profiles receive the least
+	// privileged role until a trusted server-side promotion flow exists.
+	user, err := s.users.SyncSupabaseUser(ctx, userID, email, fullName, domain.RoleCustomer)
 	if err != nil {
 		return nil, fmt.Errorf("sync Supabase user profile: %w", err)
 	}

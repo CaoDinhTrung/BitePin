@@ -36,9 +36,15 @@ func (r *AuthRepository) SyncSupabaseUser(
 	user := &domain.User{}
 	id, err := parseUUID(supabaseUserID)
 	if err != nil {
-		return nil, fmt.Errorf("parse Supabase user ID: %w", err)
+		return nil, fmt.Errorf("parse Supabase user ID: %w", domain.ErrInvalidRegistration)
 	}
-	err = r.pool.QueryRow(ctx, query, id, email, fullName, requestedRole).Scan(
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin auth profile synchronization: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	err = tx.QueryRow(ctx, query, id, email, fullName, requestedRole).Scan(
 		&user.ID,
 		&user.SupabaseUserID,
 		&user.Email,
@@ -50,14 +56,19 @@ func (r *AuthRepository) SyncSupabaseUser(
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return nil, domain.ErrEmailAlreadyExists
+			if pgErr.ConstraintName == "users_email_key" || pgErr.ConstraintName == "idx_users_email_unique" {
+				return nil, domain.ErrEmailAlreadyExists
+			}
 		}
-		return nil, err
+		return nil, fmt.Errorf("upsert auth profile: %w", err)
 	}
 	if user.Role == domain.RoleCustomer {
-		if _, err := r.pool.Exec(ctx, `INSERT INTO user_badges(user_id,badge_id) SELECT $1,id FROM badges WHERE code='FIRST_STEP' ON CONFLICT DO NOTHING`, user.ID); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO user_badges(user_id,badge_id) SELECT $1,id FROM badges WHERE code='FIRST_STEP' ON CONFLICT DO NOTHING`, user.ID); err != nil {
 			return nil, fmt.Errorf("award initial customer badge: %w", err)
 		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit auth profile synchronization: %w", err)
 	}
 
 	return user, nil
