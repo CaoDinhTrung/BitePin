@@ -7,6 +7,8 @@ import '../../../domain/abs_repositories/i_store_repository.dart';
 import '../../core/design_system.dart';
 import '../design_system_showcase_page.dart';
 import '../merchant_stores/merchant_stores_page.dart';
+import '../discovery/discovery_page.dart';
+import '../profile/profile_page.dart';
 import 'map_page.dart';
 
 class DiscoveryShell extends StatefulWidget {
@@ -18,6 +20,7 @@ class DiscoveryShell extends StatefulWidget {
 
 class _DiscoveryShellState extends State<DiscoveryShell> {
   final _role = ValueNotifier('Customer');
+  int _tab = 0;
   @override
   void dispose() {
     _role.dispose();
@@ -110,10 +113,44 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
               child: ValueListenableBuilder<String>(
                 valueListenable: _role,
                 builder: (context, role, _) => IndexedStack(
-                  index: role == 'Customer' ? 0 : 1,
-                  children: const [MapPage(), MerchantStoresPage()],
+                  index: _tab,
+                  children: [
+                    DiscoveryPage(
+                      role: role,
+                      onShowMap: () => setState(() => _tab = 2),
+                    ),
+                    ProfilePage(role: role),
+                    const MapPage(),
+                    const MerchantStoresPage(),
+                  ],
                 ),
               ),
+            ),
+            NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (index) => setState(() => _tab = index),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.explore_outlined),
+                  selectedIcon: Icon(Icons.explore),
+                  label: 'Khám phá',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Hồ sơ',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.map_outlined),
+                  selectedIcon: Icon(Icons.map),
+                  label: 'Bản đồ',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.storefront_outlined),
+                  selectedIcon: Icon(Icons.storefront),
+                  label: 'Cửa hàng',
+                ),
+              ],
             ),
           ],
         ),
