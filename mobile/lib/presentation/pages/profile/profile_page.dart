@@ -13,7 +13,7 @@ import '../../core/design_system.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.role});
-  final String role;
+  final UserRole role;
 
   @override
   Widget build(BuildContext context) => BlocProvider<ProfileCubit>(
@@ -65,7 +65,7 @@ class ProfilePage extends StatelessWidget {
                         ),
                       ),
                       SliverToBoxAdapter(
-                        child: state.profile!.role == UserRole.customer
+                        child: role == UserRole.customer
                             ? _CustomerProfile(profile: state.profile!)
                             : _MerchantProfile(profile: state.profile!),
                       ),

@@ -2,12 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
+import 'domain/abs_repositories/i_auth_repository.dart';
+import 'domain/core/either.dart';
+import 'domain/entities/user_entity.dart';
 import 'infrastructure/core/di/injection.dart';
 import 'presentation/core/design_system.dart';
-import 'presentation/pages/map/discovery_shell.dart';
 import 'presentation/pages/auth/login_page.dart';
+import 'presentation/pages/map/discovery_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -77,8 +80,10 @@ class _BitePinShowcaseAppState extends State<BitePinShowcaseApp> {
           themeMode: themeMode,
           home: LoginPage(onAuthenticated: _openApp),
           routes: <String, WidgetBuilder>{
-            '/app': (BuildContext context) =>
-                DiscoveryShell(themeModeNotifier: _themeModeNotifier),
+            '/app': (BuildContext context) => _AuthenticatedAppGate(
+              themeModeNotifier: _themeModeNotifier,
+              onLogin: _openApp,
+            ),
           },
         );
       },
@@ -95,4 +100,47 @@ class _BitePinShowcaseAppState extends State<BitePinShowcaseApp> {
       (Route<dynamic> route) => false,
     );
   }
+}
+
+class _AuthenticatedAppGate extends StatefulWidget {
+  const _AuthenticatedAppGate({
+    required this.themeModeNotifier,
+    required this.onLogin,
+  });
+
+  final ValueNotifier<ThemeMode> themeModeNotifier;
+  final VoidCallback onLogin;
+
+  @override
+  State<_AuthenticatedAppGate> createState() => _AuthenticatedAppGateState();
+}
+
+class _AuthenticatedAppGateState extends State<_AuthenticatedAppGate> {
+  late final Future<User?> _userFuture = _restoreUser();
+
+  Future<User?> _restoreUser() async {
+    final Either<Failure, User?> result =
+        await getIt<IAuthRepository>().restoreSession();
+    return result.fold((Failure _) => null, (User? user) => user);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<User?>(
+    future: _userFuture,
+    builder: (BuildContext context, AsyncSnapshot<User?> snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
+      final User? user = snapshot.data;
+      if (user == null) {
+        return LoginPage(onAuthenticated: widget.onLogin);
+      }
+      return DiscoveryShell(
+        user: user,
+        themeModeNotifier: widget.themeModeNotifier,
+      );
+    },
+  );
 }

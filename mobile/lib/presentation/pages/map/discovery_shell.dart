@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../application/blocs/map_discovery_bloc.dart';
 import '../../../application/cubits/merchant_store_cubit.dart';
+import '../../../domain/entities/user_entity.dart';
+import '../../../domain/value_objects/user_role.dart';
 import '../../../infrastructure/core/di/injection.dart';
 import '../../../domain/abs_repositories/i_store_repository.dart';
 import '../../core/design_system.dart';
@@ -12,18 +14,24 @@ import '../profile/profile_page.dart';
 import 'map_page.dart';
 
 class DiscoveryShell extends StatefulWidget {
-  const DiscoveryShell({super.key, required this.themeModeNotifier});
+  const DiscoveryShell({
+    super.key,
+    required this.user,
+    required this.themeModeNotifier,
+  });
+  final User user;
   final ValueNotifier<ThemeMode> themeModeNotifier;
   @override
   State<DiscoveryShell> createState() => _DiscoveryShellState();
 }
 
 class _DiscoveryShellState extends State<DiscoveryShell> {
-  final _role = ValueNotifier('Customer');
-  int _tab = 0;
+  late final ValueNotifier<int> _tab = ValueNotifier<int>(0);
+  bool get _isMerchant => widget.user.role == UserRole.merchant;
+
   @override
   void dispose() {
-    _role.dispose();
+    _tab.dispose();
     super.dispose();
   }
 
@@ -33,9 +41,10 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
       BlocProvider<MapDiscoveryBloc>(
         create: (_) => MapDiscoveryBloc(getIt<IStoreRepository>()),
       ),
-      BlocProvider<MerchantStoreCubit>(
-        create: (_) => MerchantStoreCubit(getIt<IStoreRepository>()),
-      ),
+      if (_isMerchant)
+        BlocProvider<MerchantStoreCubit>(
+          create: (_) => MerchantStoreCubit(getIt<IStoreRepository>()),
+        ),
     ],
     child: Scaffold(
       body: SafeArea(
@@ -56,21 +65,22 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
                         fit: BoxFit.contain,
                       ),
                       const Spacer(),
-                      IconButton(
-                        tooltip: 'Design System',
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => DesignSystemShowcasePage(
-                              themeModeNotifier: widget.themeModeNotifier,
+                      if (_isMerchant)
+                        IconButton(
+                          tooltip: 'Design System',
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => DesignSystemShowcasePage(
+                                themeModeNotifier: widget.themeModeNotifier,
+                              ),
                             ),
                           ),
+                          icon: Icon(
+                            Icons.palette_outlined,
+                            color: context.tokens.textSecondary,
+                          ),
                         ),
-                        icon: Icon(
-                          Icons.palette_outlined,
-                          color: context.tokens.textSecondary,
-                        ),
-                      ),
                       IconButton(
                         tooltip: 'Đổi giao diện sáng tối',
                         onPressed: () => widget.themeModeNotifier.value =
@@ -87,70 +97,58 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  ValueListenableBuilder<String>(
-                    valueListenable: _role,
-                    builder: (context, role, _) => AnimatedPillSwitch<String>(
-                      value: role,
-                      onChanged: (v) => _role.value = v,
-                      options: const [
-                        PillOption(
-                          value: 'Customer',
-                          label: 'Customer',
-                          icon: Icons.explore_outlined,
-                        ),
-                        PillOption(
-                          value: 'Merchant',
-                          label: 'Merchant',
-                          icon: Icons.storefront_outlined,
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
             Expanded(
-              child: ValueListenableBuilder<String>(
-                valueListenable: _role,
-                builder: (context, role, _) => IndexedStack(
-                  index: _tab,
-                  children: [
+              child: ValueListenableBuilder<int>(
+                valueListenable: _tab,
+                builder: (context, tab, _) {
+                  final pages = <Widget>[
                     DiscoveryPage(
-                      role: role,
-                      onShowMap: () => setState(() => _tab = 2),
+                      role: _isMerchant ? 'Merchant' : 'Customer',
+                      onShowMap: () => _tab.value = 2,
                     ),
-                    ProfilePage(role: role),
+                    ProfilePage(role: widget.user.role),
                     const MapPage(),
-                    const MerchantStoresPage(),
-                  ],
-                ),
+                    if (_isMerchant) const MerchantStoresPage(),
+                  ];
+                  return IndexedStack(index: tab, children: pages);
+                },
               ),
             ),
-            NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: (index) => setState(() => _tab = index),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.explore_outlined),
-                  selectedIcon: Icon(Icons.explore),
-                  label: 'Khám phá',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: 'Hồ sơ',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.map_outlined),
-                  selectedIcon: Icon(Icons.map),
-                  label: 'Bản đồ',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.storefront_outlined),
-                  selectedIcon: Icon(Icons.storefront),
-                  label: 'Cửa hàng',
-                ),
-              ],
+            ValueListenableBuilder<int>(
+              valueListenable: _tab,
+              builder: (context, tab, _) {
+                final destinations = <NavigationDestination>[
+                  const NavigationDestination(
+                    icon: Icon(Icons.explore_outlined),
+                    selectedIcon: Icon(Icons.explore),
+                    label: 'Khám phá',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.person_outline),
+                    selectedIcon: Icon(Icons.person),
+                    label: 'Hồ sơ',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.map_outlined),
+                    selectedIcon: Icon(Icons.map),
+                    label: 'Bản đồ',
+                  ),
+                  if (_isMerchant)
+                    const NavigationDestination(
+                      icon: Icon(Icons.storefront_outlined),
+                      selectedIcon: Icon(Icons.storefront),
+                      label: 'Cửa hàng',
+                    ),
+                ];
+                return NavigationBar(
+                  selectedIndex: tab,
+                  onDestinationSelected: (index) => _tab.value = index,
+                  destinations: destinations,
+                );
+              },
             ),
           ],
         ),

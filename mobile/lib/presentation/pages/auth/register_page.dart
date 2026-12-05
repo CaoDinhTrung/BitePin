@@ -96,7 +96,10 @@ class _RegisterPageState extends State<RegisterPage> {
       child: BlocListener<AuthBloc, AuthState>(
         listener: (BuildContext context, AuthState state) {
           if (state is AuthFailure) {
-            AppSnackbar.showFailure(context, state.message);
+            AppSnackbar.showFailure(
+              context,
+              _registrationErrorMessage(state.message),
+            );
           } else if (state is AuthRegistrationSuccess) {
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
@@ -277,6 +280,43 @@ class _RegisterPageState extends State<RegisterPage> {
     if (errorNotifier.value != null) {
       errorNotifier.value = null;
     }
+  }
+
+  String _registrationErrorMessage(String rawMessage) {
+    final String message = rawMessage.toLowerCase();
+    if (message.contains('already registered') ||
+        message.contains('already exists') ||
+        message.contains('already been registered') ||
+        message.contains('already associated') ||
+        message.contains('user_already_exists') ||
+        message.contains('email_exists') ||
+        message.contains('email_already_exists')) {
+      return 'Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.';
+    }
+    if (message.contains('rate limit') ||
+        message.contains('too many requests') ||
+        message.contains('email_rate_limit')) {
+      return 'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.';
+    }
+    if (message.contains('password') &&
+        (message.contains('weak') ||
+            message.contains('short') ||
+            message.contains('minimum'))) {
+      return 'Mật khẩu chưa đáp ứng yêu cầu. Hãy dùng mật khẩu dài và an toàn hơn.';
+    }
+    if (message.contains('invalid email') ||
+        message.contains('email address is invalid')) {
+      return 'Email không đúng định dạng.';
+    }
+    if (message.contains('invalid supabase account details')) {
+      return 'Thông tin tài khoản chưa hợp lệ. Hãy kiểm tra email và thử lại.';
+    }
+    if (message.contains('email_address_not_authorized') ||
+        message.contains('email sender') ||
+        message.contains('smtp')) {
+      return 'Hiện chưa thể gửi email xác nhận. Vui lòng thử lại sau.';
+    }
+    return 'Chưa thể tạo tài khoản. Vui lòng kiểm tra thông tin và thử lại.';
   }
 }
 
