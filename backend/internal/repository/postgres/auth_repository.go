@@ -54,6 +54,11 @@ func (r *AuthRepository) SyncSupabaseUser(
 		}
 		return nil, err
 	}
+	if user.Role == domain.RoleCustomer {
+		if _, err := r.pool.Exec(ctx, `INSERT INTO user_badges(user_id,badge_id) SELECT $1,id FROM badges WHERE code='FIRST_STEP' ON CONFLICT DO NOTHING`, user.ID); err != nil {
+			return nil, fmt.Errorf("award initial customer badge: %w", err)
+		}
+	}
 
 	return user, nil
 }

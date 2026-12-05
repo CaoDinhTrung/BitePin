@@ -13,10 +13,16 @@ import (
 	httpdelivery "github.com/bitepin/backend/internal/delivery/http"
 	"github.com/bitepin/backend/internal/infrastructure/config"
 	"github.com/bitepin/backend/internal/infrastructure/security"
+	cloudinaryinfra "github.com/bitepin/backend/internal/infrastructure/storage/cloudinary"
+	mediainfra "github.com/bitepin/backend/internal/infrastructure/storage/r2"
 	"github.com/bitepin/backend/internal/repository/postgres"
 	redisrepo "github.com/bitepin/backend/internal/repository/redis"
 	authusecase "github.com/bitepin/backend/internal/usecase/auth"
+	discoveryusecase "github.com/bitepin/backend/internal/usecase/discovery"
+	mediausecase "github.com/bitepin/backend/internal/usecase/media"
+	profileusecase "github.com/bitepin/backend/internal/usecase/profile"
 	storeusecase "github.com/bitepin/backend/internal/usecase/store"
+	"github.com/bitepin/backend/pkg/storage"
 )
 
 func main() {
@@ -50,12 +56,25 @@ func main() {
 	authRepository := postgres.NewAuthRepository(pgPool)
 	authService := authusecase.NewService(authRepository)
 	storeService := storeusecase.NewService(postgres.NewStoreRepository(pgPool), redisrepo.NewStoreCache(redisClient))
+	r2Client, err := mediainfra.New(storage.R2Config{AccountID: cfg.R2AccountID, AccessKeyID: cfg.R2AccessKeyID, SecretAccessKey: cfg.R2SecretAccessKey, Bucket: cfg.R2BucketName, PublicBaseURL: cfg.R2PublicBaseURL})
+	if err != nil {
+		log.Fatalf("R2 configuration invalid: %v", err)
+	}
+	cloudinaryClient, err := cloudinaryinfra.New(cfg.CloudinaryCloudName, cfg.CloudinaryAPIKey, cfg.CloudinaryAPISecret)
+	if err != nil {
+		log.Fatalf("Cloudinary configuration invalid: %v", err)
+	}
+	discoveryRepository := postgres.NewDiscoveryRepository(pgPool)
+	profileRepository := postgres.NewProfileRepository(pgPool)
 	router := httpdelivery.NewRouter(
 		cfg,
 		httpdelivery.NewAuthHandler(authService, supabaseUserClient),
 		httpdelivery.NewStoreHandler(storeService),
 		tokenVerifier,
 		authRepository,
+		httpdelivery.NewMediaHandler(mediausecase.New(r2Client, cloudinaryClient, cfg.CloudinaryUploadFolder)),
+		httpdelivery.NewDiscoveryHandler(discoveryusecase.New(discoveryRepository)),
+		httpdelivery.NewProfileHandler(profileusecase.New(profileRepository)),
 	)
 
 	server := &http.Server{

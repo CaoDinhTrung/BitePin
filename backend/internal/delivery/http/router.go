@@ -16,6 +16,9 @@ func NewRouter(
 	storeHandler *StoreHandler,
 	tokenVerifier domain.AccessTokenVerifier,
 	profiles authProfileRepository,
+	mediaHandler *MediaHandler,
+	discoveryHandler *DiscoveryHandler,
+	profileHandler *ProfileHandler,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -37,12 +40,25 @@ func NewRouter(
 	merchant := func(handler http.HandlerFunc) http.Handler {
 		return Chain(handler, AuthMiddleware(tokenVerifier, profiles), RequireRole(domain.RoleMerchant))
 	}
+	customer := func(handler http.HandlerFunc) http.Handler {
+		return Chain(handler, AuthMiddleware(tokenVerifier, profiles), RequireRole(domain.RoleCustomer))
+	}
+	member := func(handler http.HandlerFunc) http.Handler {
+		return Chain(handler, AuthMiddleware(tokenVerifier, profiles), RequireRole(domain.RoleCustomer, domain.RoleMerchant))
+	}
 	mux.Handle("POST /api/v1/stores", merchant(storeHandler.Create))
 	mux.Handle("GET /api/v1/stores/mine", merchant(storeHandler.Mine))
 	mux.Handle("PATCH /api/v1/stores/{id}", merchant(storeHandler.Update))
 	mux.Handle("PATCH /api/v1/stores/{id}/status", merchant(storeHandler.UpdateStatus))
 	mux.HandleFunc("GET /api/v1/stores/search", storeHandler.Search)
 	mux.HandleFunc("GET /api/v1/stores/{id}", storeHandler.Get)
+	mux.Handle("POST /api/v1/media/images", member(mediaHandler.UploadImage))
+	mux.Handle("POST /api/v1/media/videos/signature", customer(mediaHandler.SignVideo))
+	mux.Handle("POST /api/v1/discovery/posts", customer(discoveryHandler.Create))
+	mux.Handle("GET /api/v1/discovery/posts", member(discoveryHandler.List))
+	mux.Handle("GET /api/v1/profile/me", member(profileHandler.Get))
+	mux.Handle("PATCH /api/v1/profile/me", member(profileHandler.Update))
+	mux.Handle("GET /api/v1/profile/me/badges", customer(profileHandler.Badges))
 
 	return Chain(
 		mux,

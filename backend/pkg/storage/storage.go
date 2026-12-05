@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"fmt"
+	"io"
 	"net/url"
 	"sort"
 	"strconv"
@@ -25,7 +26,7 @@ type R2Store struct {
 }
 
 func NewR2(cfg R2Config) (*R2Store, error) {
-	if cfg.AccountID == "" || cfg.AccessKeyID == "" || cfg.SecretAccessKey == "" || cfg.Bucket == "" {
+	if cfg.AccountID == "" || cfg.AccessKeyID == "" || cfg.SecretAccessKey == "" || cfg.Bucket == "" || cfg.PublicBaseURL == "" {
 		return nil, fmt.Errorf("R2 configuration is incomplete")
 	}
 	endpoint := fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.AccountID)
@@ -48,6 +49,14 @@ func (r *R2Store) PresignPut(ctx context.Context, key, contentType string, ttl t
 	return req.URL, nil
 }
 
+func (r *R2Store) Upload(ctx context.Context, key, contentType string, body io.Reader, size int64) error {
+	_, err := r.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket: aws.String(r.bucket), Key: aws.String(key), ContentType: aws.String(contentType),
+		Body: body, ContentLength: aws.Int64(size),
+	})
+	return err
+}
+
 func (r *R2Store) PublicURL(key string) string {
 	if r.publicBaseURL == "" {
 		return ""
@@ -56,8 +65,14 @@ func (r *R2Store) PublicURL(key string) string {
 }
 
 type CloudinaryParams struct {
-	CloudName, APIKey, Signature, Folder, PublicID, ResourceType, Transformation string
-	Timestamp                                                                    int64
+	CloudName      string `json:"cloud_name"`
+	APIKey         string `json:"api_key"`
+	Signature      string `json:"signature"`
+	Folder         string `json:"folder"`
+	PublicID       string `json:"public_id"`
+	ResourceType   string `json:"resource_type"`
+	Transformation string `json:"transformation"`
+	Timestamp      int64  `json:"timestamp"`
 }
 
 type CloudinarySigner struct{ cloudName, apiKey, apiSecret string }
