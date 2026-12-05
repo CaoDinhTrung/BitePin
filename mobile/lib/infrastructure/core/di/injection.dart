@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/auth_api_service.dart';
 import '../../services/store_api_service.dart';
+import '../../services/discovery_api_service.dart';
+import '../../services/profile_api_service.dart';
 import '../interceptors/refresh_token_interceptor.dart';
 import 'injection.config.dart';
 
@@ -38,6 +40,12 @@ abstract class RegisterModule {
 
   @lazySingleton
   StoreApiService storeApiService(Dio dio) => StoreApiService(dio);
+
+  @lazySingleton
+  DiscoveryApiService discoveryApiService(Dio dio) => DiscoveryApiService(dio);
+
+  @lazySingleton
+  ProfileApiService profileApiService(Dio dio) => ProfileApiService(dio);
 
   @lazySingleton
   @Named('refreshDio')
