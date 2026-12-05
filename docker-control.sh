@@ -57,7 +57,7 @@ status() {
   fi
 
   printf '%s[%s] %s%-5s%s %s\n' \
-    "$(date '+%H:%M:%S') " "$level" "$color" "${level^^}" "$reset" "$*"
+    "$(date '+%H:%M:%S') " "$level" "$color" "${level}" "$reset" "$*"
 }
 
 compose() {

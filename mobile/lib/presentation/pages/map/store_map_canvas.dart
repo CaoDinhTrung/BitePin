@@ -34,6 +34,7 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
   final ValueNotifier<Map<String, Offset>> _positions = ValueNotifier({});
   MapboxMap? _map;
   int _revision = 0;
+  bool _layoutReady = false;
   bool get _useMapbox {
     final token = dotenv.maybeGet('MAPBOX_PUBLIC_TOKEN') ?? '';
     return token.startsWith('pk.') &&
@@ -41,6 +42,15 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
         (kIsWeb ||
             defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _layoutReady = true);
+    });
   }
 
   @override
@@ -120,6 +130,12 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final hasUsableSize =
+            constraints.hasBoundedWidth &&
+            constraints.hasBoundedHeight &&
+            size.width >= 1 &&
+            size.height >= 1;
+        final mapboxReady = _useMapbox && _layoutReady && hasUsableSize;
         Offset fallbackPoint(double lat, double lon) => Offset(
           size.width / 2 + (lon - mapCenterLon) * size.width / .025,
           size.height / 2 - (lat - mapCenterLat) * size.height / .025,
@@ -127,7 +143,7 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (_useMapbox)
+            if (mapboxReady)
               MapWidget(
                 key: ValueKey(dark),
                 styleUri: dark
@@ -158,7 +174,7 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
                   behavior: HitTestBehavior.translucent,
                   onTapUp: (details) async {
                     final offset = details.localPosition;
-                    if (_useMapbox && _map != null) {
+                    if (mapboxReady && _map != null) {
                       final point = await _map!.coordinateForPixel(
                         ScreenCoordinate(x: offset.dx, y: offset.dy),
                       );
@@ -183,7 +199,7 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
                 return Stack(
                   children: [
                     for (final store in widget.stores)
-                      if ((_useMapbox
+                      if ((mapboxReady
                               ? positions[store.id]
                               : fallbackPoint(store.latitude, store.longitude))
                           case final offset?)
@@ -196,7 +212,7 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
                           ),
                         ),
                     if (widget.pickedLocation case final point?)
-                      if ((_useMapbox
+                      if ((mapboxReady
                               ? positions['_picked']
                               : fallbackPoint(point.$1, point.$2))
                           case final offset?)

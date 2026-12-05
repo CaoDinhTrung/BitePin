@@ -260,34 +260,11 @@ class _BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final BitePinThemeTokens tokens = context.tokens;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: tokens.brand,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Icon(
-            Icons.location_on_rounded,
-            color: Colors.white,
-            size: 27,
-          ),
-        ),
-        const SizedBox(width: 11),
-        Text(
-          'BitePin',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: tokens.textPrimary,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-          ),
-        ),
-      ],
+    return Image.asset(
+      'assets/logos/logo_bitepin_horizontal.png',
+      height: 54,
+      alignment: Alignment.centerLeft,
+      fit: BoxFit.contain,
     );
   }
 }

@@ -126,6 +126,15 @@ class _RegisterPageState extends State<RegisterPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Image.asset(
+                          'assets/logos/logo_bitepin_horizontal.png',
+                          height: 54,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
                       Text(
                         'Bắt đầu cùng BitePin',
                         style: theme.textTheme.headlineSmall,

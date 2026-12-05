@@ -45,28 +45,12 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: context.tokens.brand,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.location_on_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 9),
-                      Text(
-                        'BitePin',
-                        style: TextStyle(
-                          color: context.tokens.brand,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -.7,
-                        ),
+                      Image.asset(
+                        'assets/logos/logo_bitepin_horizontal.png',
+                        height: 38,
+                        width: 150,
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.contain,
                       ),
                       const Spacer(),
                       IconButton(

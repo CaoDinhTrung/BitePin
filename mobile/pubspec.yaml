@@ -120,12 +120,12 @@ flutter:
 flutter_launcher_icons:
   android: true
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/logos/logo_bitepin.png"
+  adaptive_icon_foreground: "assets/logos/logo_bitepin_vertical.png"
   ios: true
   remove_alpha_ios: true
   web:
     generate: true
-    image_path: "assets/logos/logo_bitepin.png"
+    image_path: "assets/logos/logo_bitepin_vertical.png"
     background_color: "#FFFFFF"
     theme_color: "#E22A28"
-  image_path: "assets/logos/logo_bitepin.png"
+  image_path: "assets/logos/logo_bitepin_vertical.png"
