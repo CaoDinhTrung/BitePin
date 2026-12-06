@@ -23,8 +23,9 @@ type Config struct {
 
 	RateLimitPerMinute int
 
-	SupabaseURL            string
-	SupabasePublishableKey string
+	SupabaseURL             string
+	SupabasePublishableKey  string
+	SupabaseAuthRedirectURL string
 
 	R2AccountID       string
 	R2AccessKeyID     string
@@ -57,8 +58,9 @@ func Load() *Config {
 
 		RateLimitPerMinute: getEnvAsInt("RATE_LIMIT_PER_MINUTE", 120),
 
-		SupabaseURL:            getEnv("SUPABASE_URL", ""),
-		SupabasePublishableKey: getEnv("SUPABASE_PUBLISHABLE_KEY", ""),
+		SupabaseURL:             getEnv("SUPABASE_URL", ""),
+		SupabasePublishableKey:  getEnv("SUPABASE_PUBLISHABLE_KEY", ""),
+		SupabaseAuthRedirectURL: getEnv("SUPABASE_AUTH_REDIRECT_URL", ""),
 
 		R2AccountID:       getEnv("R2_ACCOUNT_ID", ""),
 		R2AccessKeyID:     getEnv("R2_ACCESS_KEY_ID", ""),

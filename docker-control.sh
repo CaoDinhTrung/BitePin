@@ -13,7 +13,7 @@ Commands:
   start [services...]          Build if needed and start services in background
   up [compose options...]       Run docker compose up with the given arguments
   stop [services...]           Stop services without removing containers
-  restart [services...]        Restart services
+  restart [services...]        Rebuild and recreate services (all services if omitted)
   down [compose options...]     Stop and remove containers and networks (keeps volumes)
   status | ps                  Show service status
   logs [compose options...]    Follow logs; pass service names to filter
@@ -26,6 +26,7 @@ Commands:
 
 Examples:
   ./docker-control.sh start
+  ./docker-control.sh restart
   ./docker-control.sh restart api
   ./docker-control.sh logs -f api
   ./docker-control.sh exec postgres psql -U bitepin -d bitepin
@@ -117,11 +118,18 @@ case "$command_name" in
       run_compose 'Start services in the foreground' up "$@"
     fi
     ;;
-  stop | restart)
-    action_label='Stop'
-    [[ "$command_name" == restart ]] && action_label='Restart'
-    run_compose "$action_label requested services" "$command_name" "$@"
+  stop)
+    run_compose 'Stop requested services' stop "$@"
     show_status "$@"
+    ;;
+  restart)
+    if (($# == 0)); then
+      status info 'No services specified; rebuilding and recreating the full Compose stack. Named volumes will be preserved.'
+    else
+      status info 'Rebuilding and recreating the requested services. Named volumes will be preserved.'
+    fi
+    run_compose 'Rebuild and recreate services' up --build --detach --force-recreate "$@"
+    show_status
     ;;
   build | pull)
     action_label='Build'

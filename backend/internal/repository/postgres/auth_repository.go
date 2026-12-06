@@ -20,6 +20,35 @@ func NewAuthRepository(pool *pgxpool.Pool) *AuthRepository {
 	return &AuthRepository{pool: pool}
 }
 
+func (r *AuthRepository) CreatePendingSupabaseUser(
+	ctx context.Context,
+	supabaseUserID, email, fullName string,
+	requestedRole domain.Role,
+) error {
+	if !requestedRole.IsValid() {
+		return domain.ErrInvalidRegistration
+	}
+	id, err := parseUUID(supabaseUserID)
+	if err != nil {
+		return fmt.Errorf("parse Supabase user ID: %w", domain.ErrInvalidRegistration)
+	}
+	_, err = r.pool.Exec(ctx, `
+		INSERT INTO users (supabase_user_id, email, password_hash, full_name, role, is_email_verified)
+		VALUES ($1, $2, '', $3, $4, FALSE)
+		ON CONFLICT (supabase_user_id) DO NOTHING`,
+		id, email, fullName, requestedRole,
+	)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" &&
+			(pgErr.ConstraintName == "users_email_key" || pgErr.ConstraintName == "idx_users_email_unique") {
+			return domain.ErrEmailAlreadyExists
+		}
+		return fmt.Errorf("insert pending auth profile: %w", err)
+	}
+	return nil
+}
+
 func (r *AuthRepository) SyncSupabaseUser(
 	ctx context.Context,
 	supabaseUserID, email, fullName string,

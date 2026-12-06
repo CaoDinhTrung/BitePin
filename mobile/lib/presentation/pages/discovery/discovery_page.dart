@@ -59,10 +59,11 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
       BlocListener<DiscoveryBloc, DiscoveryState>(
         listener: (context, state) {
           final message = state.failureMessage ?? state.noticeMessage;
-          if (message != null)
+          if (message != null) {
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(message)));
+          }
         },
         child: Scaffold(
           backgroundColor: context.tokens.background,
@@ -94,11 +95,12 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
                   SliverToBoxAdapter(child: _header(context)),
                   BlocBuilder<DiscoveryBloc, DiscoveryState>(
                     builder: (context, state) {
-                      if (state.isLoading && state.posts.isEmpty)
+                      if (state.isLoading && state.posts.isEmpty) {
                         return const SliverFillRemaining(
                           child: Center(child: CircularProgressIndicator()),
                         );
-                      if (state.posts.isEmpty)
+                      }
+                      if (state.posts.isEmpty) {
                         return SliverFillRemaining(
                           hasScrollBody: false,
                           child: Center(
@@ -110,6 +112,7 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
                             ),
                           ),
                         );
+                      }
                       return SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (context, index) => _FeedCard(
@@ -381,18 +384,20 @@ class _ComposeSheetState extends State<_ComposeSheet> {
           FutureBuilder<List<Store>>(
             future: _stores,
             builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done)
+              if (snapshot.connectionState != ConnectionState.done) {
                 return const LinearProgressIndicator();
+              }
               final stores = snapshot.data ?? const <Store>[];
-              if (stores.isEmpty)
+              if (stores.isEmpty) {
                 return const Text('Không tìm thấy cửa hàng để chọn.');
+              }
               final current = stores.any((store) => store.id == _storeId.value)
                   ? _storeId.value
                   : stores.first.id;
               return ValueListenableBuilder<String?>(
                 valueListenable: _storeId,
                 builder: (context, value, _) => DropdownButtonFormField<String>(
-                  value: stores.any((store) => store.id == value)
+                  initialValue: stores.any((store) => store.id == value)
                       ? value
                       : current,
                   decoration: const InputDecoration(
@@ -582,7 +587,7 @@ class _MediaPreview extends StatelessWidget {
                   : Image.file(
                       File(selected.path),
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const ColoredBox(
+                      errorBuilder: (_, _, _) => const ColoredBox(
                         color: Colors.black12,
                         child: Center(child: Icon(Icons.image_outlined)),
                       ),
@@ -607,7 +612,7 @@ class _MediaPreview extends StatelessWidget {
                           width: 58,
                           height: 58,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
+                          errorBuilder: (_, _, _) => Container(
                             width: 58,
                             height: 58,
                             color: Colors.black12,

@@ -107,7 +107,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 34, 24, 28),
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
@@ -262,7 +262,7 @@ class _BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       'assets/logos/logo_bitepin_vertical.png',
-      height: 75.6,
+      height: 200,
       alignment: Alignment.center,
       fit: BoxFit.contain,
     );

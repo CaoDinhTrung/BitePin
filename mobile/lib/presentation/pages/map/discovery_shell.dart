@@ -34,7 +34,7 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
     _tab.dispose();
     super.dispose();
   }
-
+ 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: <BlocProvider<dynamic>>[
@@ -106,7 +106,7 @@ class _DiscoveryShellState extends State<DiscoveryShell> {
                 builder: (context, tab, _) {
                   final pages = <Widget>[
                     DiscoveryPage(
-                      role: _isMerchant ? 'Merchant' : 'Customer',
+                      role: _isMerchant ? UserRole.merchant.apiValue : UserRole.customer.apiValue,
                       onShowMap: () => _tab.value = 2,
                     ),
                     ProfilePage(role: widget.user.role),

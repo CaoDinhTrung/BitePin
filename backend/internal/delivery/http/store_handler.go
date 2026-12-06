@@ -14,6 +14,7 @@ import (
 	"github.com/bitepin/backend/pkg/apperror"
 	"github.com/bitepin/backend/pkg/response"
 	requestvalidator "github.com/bitepin/backend/pkg/validator"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type StoreHandler struct {
@@ -26,23 +27,23 @@ func NewStoreHandler(service *storeusecase.Service) *StoreHandler {
 }
 
 type createStoreRequest struct {
-	Name        string              `json:"name" validate:"required,max=150"`
-	Category    domain.StoreCategory `json:"category" validate:"required,oneof=FOOD DRINK SPA BARBER NAIL"`
-	Address      string              `json:"address" validate:"required"`
-	CountryCode string              `json:"country_code" validate:"omitempty,len=2"`
-	Lat         *float64            `json:"lat" validate:"required,gte=-90,lte=90"`
-	Lng         *float64            `json:"lng" validate:"required,gte=-180,lte=180"`
-	ThumbnailURL string              `json:"thumbnail_url"`
+	Name         string               `json:"name" validate:"required,max=150"`
+	Category     domain.StoreCategory `json:"category" validate:"required,oneof=FOOD DRINK SPA BARBER NAIL"`
+	Address      string               `json:"address" validate:"required"`
+	CountryCode  string               `json:"country_code" validate:"omitempty,len=2"`
+	Lat          *float64             `json:"lat" validate:"required,gte=-90,lte=90"`
+	Lng          *float64             `json:"lng" validate:"required,gte=-180,lte=180"`
+	ThumbnailURL string               `json:"thumbnail_url"`
 }
 
 type updateStoreRequest struct {
-	Name        *string              `json:"name" validate:"omitempty,min=1,max=150"`
-	Category    *domain.StoreCategory `json:"category" validate:"omitempty,oneof=FOOD DRINK SPA BARBER NAIL"`
-	Address      *string              `json:"address" validate:"omitempty,min=1"`
-	CountryCode *string              `json:"country_code" validate:"omitempty,len=2"`
-	Lat         *float64            `json:"lat" validate:"omitempty,gte=-90,lte=90"`
-	Lng         *float64            `json:"lng" validate:"omitempty,gte=-180,lte=180"`
-	ThumbnailURL *string              `json:"thumbnail_url"`
+	Name         *string               `json:"name" validate:"omitempty,min=1,max=150"`
+	Category     *domain.StoreCategory `json:"category" validate:"omitempty,oneof=FOOD DRINK SPA BARBER NAIL"`
+	Address      *string               `json:"address" validate:"omitempty,min=1"`
+	CountryCode  *string               `json:"country_code" validate:"omitempty,len=2"`
+	Lat          *float64              `json:"lat" validate:"omitempty,gte=-90,lte=90"`
+	Lng          *float64              `json:"lng" validate:"omitempty,gte=-180,lte=180"`
+	ThumbnailURL *string               `json:"thumbnail_url"`
 }
 
 type updateStoreStatusRequest struct {
@@ -216,7 +217,12 @@ func writeStoreError(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrInvalidStore), errors.Is(err, domain.ErrInvalidStoreSearch):
 		response.WriteError(w, apperror.NewBadRequest("invalid store request", err))
 	default:
-		log.Printf("store request failed: %v", err)
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			log.Printf("store request failed: postgres_sqlstate=%s", pgErr.Code)
+		} else {
+			log.Printf("store request failed: error_type=%T", err)
+		}
 		response.WriteError(w, apperror.NewInternal("store request failed", err))
 	}
 }

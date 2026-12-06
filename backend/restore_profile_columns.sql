@@ -1,0 +1,9 @@
+BEGIN;
+
+ALTER TABLE public.users
+    ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE public.users
+    ADD COLUMN IF NOT EXISTS cover_url TEXT NOT NULL DEFAULT '';
+
+COMMIT;

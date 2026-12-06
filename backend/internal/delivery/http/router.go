@@ -36,6 +36,12 @@ func NewRouter(
 
 	session := Chain(http.HandlerFunc(authHandler.Session), SupabaseTokenMiddleware(tokenVerifier))
 	mux.Handle("POST /api/v1/auth/session", session)
+	mux.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
+	mux.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
+	mux.HandleFunc("POST /api/v1/auth/email/verify", authHandler.VerifyEmail)
+	mux.HandleFunc("POST /api/v1/auth/email/resend", authHandler.ResendConfirmation)
+	mux.HandleFunc("POST /api/v1/auth/session/refresh", authHandler.Refresh)
+	mux.Handle("POST /api/v1/auth/logout", Chain(http.HandlerFunc(authHandler.Logout), SupabaseTokenMiddleware(tokenVerifier)))
 
 	merchant := func(handler http.HandlerFunc) http.Handler {
 		return Chain(handler, AuthMiddleware(tokenVerifier, profiles), RequireRole(domain.RoleMerchant))

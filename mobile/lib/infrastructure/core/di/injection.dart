@@ -3,13 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/auth_api_service.dart';
 import '../../services/store_api_service.dart';
 import '../../services/discovery_api_service.dart';
 import '../../services/profile_api_service.dart';
+import '../../data_sources/local/i_auth_local_data_source.dart';
 import '../interceptors/refresh_token_interceptor.dart';
 import 'injection.config.dart';
 
@@ -25,7 +26,7 @@ void configureDependencies() => getIt.init();
 @module
 abstract class RegisterModule {
   @lazySingleton
-  SupabaseClient get supabaseClient => Supabase.instance.client;
+  FlutterSecureStorage get secureStorage => const FlutterSecureStorage();
 
   @lazySingleton
   PrettyDioLogger get prettyDioLogger => PrettyDioLogger(
@@ -37,6 +38,11 @@ abstract class RegisterModule {
 
   @lazySingleton
   AuthApiService authApiService(Dio dio) => AuthApiService(dio);
+
+  @lazySingleton
+  @Named('refreshAuthApiService')
+  AuthApiService refreshAuthApiService(@Named('refreshDio') Dio dio) =>
+      AuthApiService(dio);
 
   @lazySingleton
   StoreApiService storeApiService(Dio dio) => StoreApiService(dio);
@@ -53,10 +59,14 @@ abstract class RegisterModule {
 
   @lazySingleton
   RefreshTokenInterceptor refreshTokenInterceptor(
-    SupabaseClient supabaseClient,
+    IAuthLocalDataSource localDataSource,
+    @Named('refreshAuthApiService') AuthApiService refreshApiService,
     @Named('refreshDio') Dio refreshDio,
-  ) =>
-      RefreshTokenInterceptor(supabase: supabaseClient, refreshDio: refreshDio);
+  ) => RefreshTokenInterceptor(
+    localDataSource: localDataSource,
+    refreshApiService: refreshApiService,
+    refreshDio: refreshDio,
+  );
 
   @lazySingleton
   Dio dio(

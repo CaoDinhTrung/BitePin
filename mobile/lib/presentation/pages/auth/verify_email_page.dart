@@ -1,22 +1,28 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../application/cubits/verify_email_cubit.dart';
 import '../../../application/cubits/verify_email_state.dart';
+import '../../../domain/value_objects/email_address.dart';
 import '../../../infrastructure/core/di/injection.dart';
 import '../../core/design_system.dart';
 
 class VerifyEmailPage extends StatelessWidget {
-  const VerifyEmailPage({super.key, required this.email});
+  const VerifyEmailPage({super.key, this.email, this.tokenHash});
 
-  final String email;
+  final String? email;
+  final String? tokenHash;
 
   @override
   Widget build(BuildContext context) => BlocProvider<VerifyEmailCubit>(
-    create: (_) => getIt<VerifyEmailCubit>(),
+    create: (_) {
+      final VerifyEmailCubit cubit = getIt<VerifyEmailCubit>();
+      final String? hash = tokenHash;
+      if (hash != null && hash.isNotEmpty) {
+        cubit.confirmationLinkOpened(tokenHash: hash);
+      }
+      return cubit;
+    },
     child: _VerifyEmailView(email: email),
   );
 }
@@ -24,40 +30,25 @@ class VerifyEmailPage extends StatelessWidget {
 class _VerifyEmailView extends StatefulWidget {
   const _VerifyEmailView({required this.email});
 
-  final String email;
+  final String? email;
 
   @override
   State<_VerifyEmailView> createState() => _VerifyEmailViewState();
 }
 
 class _VerifyEmailViewState extends State<_VerifyEmailView> {
-  late final StreamSubscription<supabase.AuthState> _authStateSubscription;
-
-  @override
-  void initState() {
-    super.initState();
-    _authStateSubscription = getIt<supabase.SupabaseClient>()
-        .auth
-        .onAuthStateChange
-        .listen((supabase.AuthState state) {
-          if (state.event == supabase.AuthChangeEvent.signedIn &&
-              state.session != null) {
-            unawaited(
-              context.read<VerifyEmailCubit>().confirmationLinkOpened(),
-            );
-          }
-        }, onError: (Object error, StackTrace stackTrace) {});
-  }
+  late final TextEditingController _emailController = TextEditingController(
+    text: widget.email ?? '',
+  );
 
   @override
   void dispose() {
-    unawaited(_authStateSubscription.cancel());
+    _emailController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final String email = widget.email;
     final BitePinThemeTokens tokens = context.tokens;
     final ThemeData theme = Theme.of(context);
 
@@ -71,7 +62,7 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
         } else if (state.status == VerifyEmailStatus.linkResent) {
           AppSnackbar.showSuccess(
             context,
-            'Đã yêu cầu Supabase gửi lại link. Hãy kiểm tra cả Spam/Quảng cáo.',
+            'Nếu tài khoản cần xác minh, email hướng dẫn sẽ được gửi. Hãy kiểm tra hộp thư.',
           );
         } else if (state.status == VerifyEmailStatus.failure &&
             state.message != null) {
@@ -121,44 +112,70 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Mở email từ Supabase và bấm link xác nhận. BitePin sẽ đăng nhập sau khi bạn trở lại ứng dụng.',
+                      'Mở email xác minh của BitePin và bấm vào liên kết. Ứng dụng sẽ xác nhận địa chỉ email và đăng nhập cho bạn.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: tokens.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Nếu chưa thấy thư, hãy kiểm tra Spam/Quảng cáo. Nếu vẫn chưa nhận được, quản trị viên cần kiểm tra cấu hình gửi email và Auth Logs của Supabase.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: tokens.textSecondary,
+                    if (widget.email != null) ...<Widget>[
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.email!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: tokens.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      email,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: tokens.textPrimary,
-                        fontWeight: FontWeight.w700,
+                    ],
+                    const SizedBox(height: 24),
+                    if (widget.email == null) ...<Widget>[
+                      AppTextFormField(
+                        label: 'Email',
+                        hint: 'ban@email.com',
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    BlocBuilder<VerifyEmailCubit, VerifyEmailState>(
-                      builder: (BuildContext context, VerifyEmailState state) =>
-                          AppButton(
-                            label: 'Gửi lại link xác nhận',
-                            leading: Icons.mark_email_unread_rounded,
-                            isLoading:
-                                state.status == VerifyEmailStatus.resending,
-                            onPressed:
-                                state.status == VerifyEmailStatus.resending
-                                ? null
-                                : () => context
-                                      .read<VerifyEmailCubit>()
-                                      .resendConfirmationLink(email: email),
-                          ),
+                      const SizedBox(height: 12),
+                    ],
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _emailController,
+                      builder:
+                          (
+                            BuildContext context,
+                            TextEditingValue value,
+                            Widget? child,
+                          ) {
+                            final String email = value.text.trim();
+                            final bool validEmail = EmailAddress.isValid(email);
+                            return BlocBuilder<
+                              VerifyEmailCubit,
+                              VerifyEmailState
+                            >(
+                              builder:
+                                  (
+                                    BuildContext context,
+                                    VerifyEmailState state,
+                                  ) => AppButton(
+                                    label: 'Gửi lại link xác nhận',
+                                    leading: Icons.mark_email_unread_rounded,
+                                    isLoading:
+                                        state.status ==
+                                        VerifyEmailStatus.resending,
+                                    onPressed:
+                                        !validEmail ||
+                                            state.status ==
+                                                VerifyEmailStatus.resending
+                                        ? null
+                                        : () => context
+                                              .read<VerifyEmailCubit>()
+                                              .resendConfirmationLink(
+                                                email: email,
+                                              ),
+                                  ),
+                            );
+                          },
                     ),
                     const SizedBox(height: 12),
                     TextButton(
@@ -166,6 +183,12 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
                         context,
                       ).popUntil((Route<dynamic> route) => route.isFirst),
                       child: const Text('Quay lại đăng nhập'),
+                    ),
+                    BlocBuilder<VerifyEmailCubit, VerifyEmailState>(
+                      builder: (BuildContext context, VerifyEmailState state) =>
+                          state.status == VerifyEmailStatus.verifying
+                          ? const Center(child: CircularProgressIndicator())
+                          : const SizedBox.shrink(),
                     ),
                   ],
                 ),

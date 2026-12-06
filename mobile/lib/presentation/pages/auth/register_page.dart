@@ -104,13 +104,15 @@ class _RegisterPageState extends State<RegisterPage> {
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
                 builder: (BuildContext context) =>
-                    VerifyEmailPage(email: state.user.email.value),
+                    VerifyEmailPage(email: state.registration.email.value),
               ),
             );
           }
         },
         child: Scaffold(
           appBar: AppBar(
+            elevation: 0,
+            scrolledUnderElevation: 0,
             leading: IconButton(
               tooltip: 'Quay lại',
               onPressed: () => Navigator.of(context).maybePop(),
@@ -125,14 +127,14 @@ class _RegisterPageState extends State<RegisterPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       Center(
                         child: Image.asset(
                           'assets/logos/logo_bitepin_vertical.png',
-                          height: 75.6,
+                          height: 200,
                           fit: BoxFit.contain,
                         ),
                       ),
@@ -143,7 +145,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        'Chọn cách bạn muốn trải nghiệm BitePin.',
+                        'Chọn vai trò phù hợp để bắt đầu cùng BitePin.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: tokens.textSecondary,
                         ),
@@ -164,32 +166,20 @@ class _RegisterPageState extends State<RegisterPage> {
                               BuildContext context,
                               UserRole role,
                               Widget? child,
-                            ) => Column(
-                              children: <Widget>[
-                                AnimatedPillSwitch<UserRole>(
-                                  value: role,
-                                  onChanged: (UserRole value) =>
-                                      _roleNotifier.value = value,
-                                  options: const <PillOption<UserRole>>[
-                                    PillOption<UserRole>(
-                                      value: UserRole.customer,
-                                      label: 'Khách hàng',
-                                      icon: Icons.explore_rounded,
-                                    ),
-                                    PillOption<UserRole>(
-                                      value: UserRole.merchant,
-                                      label: 'Thương nhân',
-                                      icon: Icons.storefront_rounded,
-                                    ),
-                                  ],
+                            ) => AnimatedPillSwitch<UserRole>(
+                              value: role,
+                              onChanged: (UserRole value) =>
+                                  _roleNotifier.value = value,
+                              options: const <PillOption<UserRole>>[
+                                PillOption<UserRole>(
+                                  value: UserRole.customer,
+                                  label: 'Khách hàng',
+                                  icon: Icons.explore_rounded,
                                 ),
-                                const SizedBox(height: 12),
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 220),
-                                  child: _RoleBenefitCard(
-                                    key: ValueKey<UserRole>(role),
-                                    role: role,
-                                  ),
+                                PillOption<UserRole>(
+                                  value: UserRole.merchant,
+                                  label: 'Thương nhân',
+                                  icon: Icons.storefront_rounded,
                                 ),
                               ],
                             ),
@@ -283,112 +273,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   String _registrationErrorMessage(String rawMessage) {
-    final String message = rawMessage.toLowerCase();
-    if (message.contains('already registered') ||
-        message.contains('already exists') ||
-        message.contains('already been registered') ||
-        message.contains('already associated') ||
-        message.contains('user_already_exists') ||
-        message.contains('email_exists') ||
-        message.contains('email_already_exists')) {
-      return 'Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.';
-    }
-    if (message.contains('rate limit') ||
-        message.contains('too many requests') ||
-        message.contains('email_rate_limit')) {
-      return 'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.';
-    }
-    if (message.contains('password') &&
-        (message.contains('weak') ||
-            message.contains('short') ||
-            message.contains('minimum'))) {
-      return 'Mật khẩu chưa đáp ứng yêu cầu. Hãy dùng mật khẩu dài và an toàn hơn.';
-    }
-    if (message.contains('invalid email') ||
-        message.contains('email address is invalid')) {
-      return 'Email không đúng định dạng.';
-    }
-    if (message.contains('invalid supabase account details')) {
-      return 'Thông tin tài khoản chưa hợp lệ. Hãy kiểm tra email và thử lại.';
-    }
-    if (message.contains('email_address_not_authorized') ||
-        message.contains('email sender') ||
-        message.contains('smtp')) {
-      return 'Hiện chưa thể gửi email xác nhận. Vui lòng thử lại sau.';
-    }
-    return 'Chưa thể tạo tài khoản. Vui lòng kiểm tra thông tin và thử lại.';
-  }
-}
-
-class _RoleBenefitCard extends StatelessWidget {
-  const _RoleBenefitCard({required this.role, super.key});
-
-  final UserRole role;
-
-  @override
-  Widget build(BuildContext context) {
-    final BitePinThemeTokens tokens = context.tokens;
-    final bool isCustomer = role == UserRole.customer;
-    final IconData icon = isCustomer
-        ? Icons.map_rounded
-        : Icons.store_mall_directory_rounded;
-    final String title = isCustomer ? 'Customer' : 'Merchant';
-    final String description = isCustomer
-        ? 'Khám phá địa điểm và chia sẻ trải nghiệm của bạn.'
-        : 'Tạo cửa hàng và quản lý hoạt động kinh doanh.';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: tokens.brandSoft,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: tokens.brand, width: 1.5),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: tokens.brand.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(icon, size: 21, color: tokens.brand),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: tokens.brandStrong,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Icon(Icons.check_circle_rounded, color: tokens.brand),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return rawMessage;
   }
 }
 

@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 import 'domain/abs_repositories/i_auth_repository.dart';
 import 'domain/core/either.dart';
@@ -10,27 +9,12 @@ import 'domain/entities/user_entity.dart';
 import 'infrastructure/core/di/injection.dart';
 import 'presentation/core/design_system.dart';
 import 'presentation/pages/auth/login_page.dart';
+import 'presentation/pages/auth/verify_email_page.dart';
 import 'presentation/pages/map/discovery_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
-  final String supabaseUrl = dotenv.env['SUPABASE_URL']?.trim() ?? '';
-  final String supabasePublishableKey =
-      dotenv.env['SUPABASE_PUBLISHABLE_KEY']?.trim() ?? '';
-  final String authRedirectUrl =
-      dotenv.env['SUPABASE_AUTH_REDIRECT_URL']?.trim() ?? '';
-  if (supabaseUrl.isEmpty ||
-      supabasePublishableKey.isEmpty ||
-      (!kIsWeb && authRedirectUrl.isEmpty)) {
-    throw StateError(
-      'Supabase URL, publishable key, and native auth redirect are required.',
-    );
-  }
-  await Supabase.initialize(
-    url: supabaseUrl,
-    publishableKey: supabasePublishableKey,
-  );
   final mapboxToken = dotenv.maybeGet('MAPBOX_PUBLIC_TOKEN') ?? '';
   if (mapboxToken.startsWith('pk.') &&
       !mapboxToken.contains('example') &&
@@ -85,8 +69,26 @@ class _BitePinShowcaseAppState extends State<BitePinShowcaseApp> {
               onLogin: _openApp,
             ),
           },
+          onGenerateRoute: _routeForIncomingLink,
         );
       },
+    );
+  }
+
+  Route<dynamic>? _routeForIncomingLink(RouteSettings settings) {
+    final Uri? uri = Uri.tryParse(settings.name ?? '');
+    if (uri == null ||
+        (uri.host != 'auth-callback' && uri.path != '/auth-callback')) {
+      return null;
+    }
+    if (uri.queryParameters['type'] != 'signup') {
+      return MaterialPageRoute<void>(builder: (_) => const LoginPage());
+    }
+    return MaterialPageRoute<void>(
+      builder: (_) => VerifyEmailPage(
+        tokenHash: uri.queryParameters['token_hash'],
+        email: uri.queryParameters['email'],
+      ),
     );
   }
 
@@ -119,8 +121,8 @@ class _AuthenticatedAppGateState extends State<_AuthenticatedAppGate> {
   late final Future<User?> _userFuture = _restoreUser();
 
   Future<User?> _restoreUser() async {
-    final Either<Failure, User?> result =
-        await getIt<IAuthRepository>().restoreSession();
+    final Either<Failure, User?> result = await getIt<IAuthRepository>()
+        .restoreSession();
     return result.fold((Failure _) => null, (User? user) => user);
   }
 
@@ -129,9 +131,7 @@ class _AuthenticatedAppGateState extends State<_AuthenticatedAppGate> {
     future: _userFuture,
     builder: (BuildContext context, AsyncSnapshot<User?> snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
       final User? user = snapshot.data;
       if (user == null) {

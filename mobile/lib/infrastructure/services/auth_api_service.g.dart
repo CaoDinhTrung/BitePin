@@ -2,10 +2,6 @@
 
 part of 'auth_api_service.dart';
 
-// **************************************************************************
-// RetrofitGenerator
-// **************************************************************************
-
 // ignore_for_file: type=lint
 
 class _AuthApiService implements AuthApiService {
@@ -15,30 +11,42 @@ class _AuthApiService implements AuthApiService {
   String? baseUrl;
 
   @override
-  Future<dynamic> session() async {
-    final _options = _setStreamType<dynamic>(
-      Options(method: 'POST')
-          .compose(_dio.options, '/api/v1/auth/session')
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch(_options);
-    return _result.data;
-  }
+  Future<dynamic> register(Map<String, dynamic> body) =>
+      _post('/api/v1/auth/register', body);
 
-  RequestOptions _setStreamType<T>(RequestOptions requestOptions) {
-    if (T != dynamic &&
-        !(requestOptions.responseType == ResponseType.bytes ||
-            requestOptions.responseType == ResponseType.stream)) {
-      requestOptions.responseType = T == String
-          ? ResponseType.plain
-          : ResponseType.json;
-    }
-    return requestOptions;
+  @override
+  Future<dynamic> login(Map<String, dynamic> body) =>
+      _post('/api/v1/auth/login', body);
+
+  @override
+  Future<dynamic> verifyEmail(Map<String, dynamic> body) =>
+      _post('/api/v1/auth/email/verify', body);
+
+  @override
+  Future<dynamic> resendConfirmation(Map<String, dynamic> body) =>
+      _post('/api/v1/auth/email/resend', body);
+
+  @override
+  Future<dynamic> session() => _post('/api/v1/auth/session');
+
+  @override
+  Future<dynamic> refresh(Map<String, dynamic> body) =>
+      _post('/api/v1/auth/session/refresh', body);
+
+  @override
+  Future<dynamic> logout() => _post('/api/v1/auth/logout');
+
+  Future<dynamic> _post(String path, [Map<String, dynamic>? body]) async {
+    final RequestOptions options = Options(method: 'POST')
+        .compose(_dio.options, path, data: body)
+        .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl));
+    final Response<dynamic> result = await _dio.fetch<dynamic>(options);
+    return result.data;
   }
 
   String _combineBaseUrls(String dioBaseUrl, String? baseUrl) {
     if (baseUrl == null || baseUrl.trim().isEmpty) return dioBaseUrl;
-    final url = Uri.parse(baseUrl);
+    final Uri url = Uri.parse(baseUrl);
     if (url.isAbsolute) return url.toString();
     return Uri.parse(dioBaseUrl).resolveUri(url).toString();
   }

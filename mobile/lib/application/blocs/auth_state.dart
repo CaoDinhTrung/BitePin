@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/user_entity.dart';
+import '../../domain/entities/registration_result_entity.dart';
 
 abstract class AuthState extends Equatable {
   const AuthState();
@@ -27,12 +28,12 @@ final class AuthLoginSuccess extends AuthState {
 }
 
 final class AuthRegistrationSuccess extends AuthState {
-  const AuthRegistrationSuccess(this.user);
+  const AuthRegistrationSuccess(this.registration);
 
-  final User user;
+  final RegistrationResult registration;
 
   @override
-  List<Object?> get props => <Object?>[user];
+  List<Object?> get props => <Object?>[registration.email];
 }
 
 final class AuthLogoutSuccess extends AuthState {

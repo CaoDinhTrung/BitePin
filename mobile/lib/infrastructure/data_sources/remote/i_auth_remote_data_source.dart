@@ -1,17 +1,19 @@
 import '../../../domain/entities/user_entity.dart';
-import '../../../domain/value_objects/user_role.dart';
+import '../../../domain/entities/registration_result_entity.dart';
 
 abstract interface class IAuthRemoteDataSource {
   Future<User?> restoreSession();
 
   Future<User> login({required String email, required String password});
 
-  Future<User> register({
+  Future<RegistrationResult> register({
     required String email,
     required String password,
     required String fullName,
-    required UserRole role,
+    required String requestedRole,
   });
+
+  Future<User> verifyEmail({required String tokenHash});
 
   Future<bool> resendConfirmationLink({required String email});
 

@@ -49,12 +49,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("Supabase JWT configuration invalid: %v", err)
 	}
-	supabaseUserClient, err := security.NewSupabaseUserClient(cfg.SupabaseURL, cfg.SupabasePublishableKey)
+	supabaseUserClient, err := security.NewSupabaseUserClient(cfg.SupabaseURL, cfg.SupabasePublishableKey, cfg.SupabaseAuthRedirectURL)
 	if err != nil {
 		log.Fatalf("Supabase Auth configuration invalid: %v", err)
 	}
 	authRepository := postgres.NewAuthRepository(pgPool)
-	authService := authusecase.NewService(authRepository)
+	authService := authusecase.NewService(authRepository, supabaseUserClient)
 	storeService := storeusecase.NewService(postgres.NewStoreRepository(pgPool), redisrepo.NewStoreCache(redisClient))
 	r2Client, err := mediainfra.New(storage.R2Config{AccountID: cfg.R2AccountID, AccessKeyID: cfg.R2AccessKeyID, SecretAccessKey: cfg.R2SecretAccessKey, Bucket: cfg.R2BucketName, PublicBaseURL: cfg.R2PublicBaseURL})
 	if err != nil {

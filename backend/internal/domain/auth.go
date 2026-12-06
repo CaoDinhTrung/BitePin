@@ -23,6 +23,11 @@ var (
 	ErrInvalidCredentials  = errors.New("invalid credentials")
 	ErrInvalidRegistration = errors.New("invalid registration details")
 	ErrInvalidAccessToken  = errors.New("invalid access token")
+	ErrInvalidRefreshToken = errors.New("invalid refresh token")
+	ErrInvalidEmailLink    = errors.New("invalid email verification link")
+	ErrAuthRateLimited     = errors.New("authentication rate limited")
+	ErrAuthProviderDown    = errors.New("authentication provider unavailable")
+	ErrAuthConfiguration   = errors.New("authentication provider configuration error")
 )
 
 type User struct {
@@ -36,6 +41,7 @@ type User struct {
 }
 
 type AuthUserRepository interface {
+	CreatePendingSupabaseUser(context.Context, string, string, string, Role) error
 	SyncSupabaseUser(context.Context, string, string, string, Role) (*User, error)
 	FindBySupabaseUserID(context.Context, string) (*User, error)
 }
@@ -59,6 +65,28 @@ type SupabaseUserInfo struct {
 
 type SupabaseUserInfoProvider interface {
 	GetUser(context.Context, string) (*SupabaseUserInfo, error)
+}
+
+type SupabaseAuthSession struct {
+	AccessToken  string
+	RefreshToken string
+	ExpiresIn    int64
+	TokenType    string
+}
+
+type SupabaseSignupResult struct {
+	UserID  string
+	Session *SupabaseAuthSession
+}
+
+type SupabaseAuthProvider interface {
+	SupabaseUserInfoProvider
+	SignUp(context.Context, string, string, string) (*SupabaseSignupResult, error)
+	SignIn(context.Context, string, string) (*SupabaseAuthSession, error)
+	VerifyEmail(context.Context, string) (*SupabaseAuthSession, error)
+	ResendConfirmation(context.Context, string) error
+	RefreshSession(context.Context, string) (*SupabaseAuthSession, error)
+	SignOut(context.Context, string) error
 }
 
 type AccessTokenClaims struct {

@@ -13,8 +13,8 @@
 import 'package:dio/dio.dart' as _i361;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i831;
 import 'package:pretty_dio_logger/pretty_dio_logger.dart' as _i528;
-import 'package:supabase_flutter/supabase_flutter.dart' as _i454;
 
 import '../../../application/blocs/auth_bloc.dart' as _i807;
 import '../../../application/blocs/discovery_bloc.dart' as _i941;
@@ -25,6 +25,8 @@ import '../../../domain/abs_repositories/i_discovery_repository.dart' as _i747;
 import '../../../domain/abs_repositories/i_profile_repository.dart' as _i967;
 import '../../../domain/abs_repositories/i_store_repository.dart' as _i974;
 import '../../data_sources/remote/auth_remote_data_source_impl.dart' as _i940;
+import '../../data_sources/local/auth_local_data_source_impl.dart' as _i492;
+import '../../data_sources/local/i_auth_local_data_source.dart' as _i691;
 import '../../data_sources/remote/discovery_remote_data_source_impl.dart'
     as _i584;
 import '../../data_sources/remote/i_auth_remote_data_source.dart' as _i775;
@@ -53,7 +55,9 @@ extension GetItInjectableX on _i174.GetIt {
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
-    gh.lazySingleton<_i454.SupabaseClient>(() => registerModule.supabaseClient);
+    gh.lazySingleton<_i831.FlutterSecureStorage>(
+      () => registerModule.secureStorage,
+    );
     gh.lazySingleton<_i528.PrettyDioLogger>(
       () => registerModule.prettyDioLogger,
     );
@@ -61,9 +65,19 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.refreshDio,
       instanceName: 'refreshDio',
     );
+    gh.lazySingleton<_i620.AuthApiService>(
+      () => registerModule.refreshAuthApiService(
+        gh<_i361.Dio>(instanceName: 'refreshDio'),
+      ),
+      instanceName: 'refreshAuthApiService',
+    );
+    gh.lazySingleton<_i691.IAuthLocalDataSource>(
+      () => _i492.AuthLocalDataSourceImpl(gh<_i831.FlutterSecureStorage>()),
+    );
     gh.lazySingleton<_i307.RefreshTokenInterceptor>(
       () => registerModule.refreshTokenInterceptor(
-        gh<_i454.SupabaseClient>(),
+        gh<_i691.IAuthLocalDataSource>(),
+        gh<_i620.AuthApiService>(instanceName: 'refreshAuthApiService'),
         gh<_i361.Dio>(instanceName: 'refreshDio'),
       ),
     );
@@ -95,8 +109,8 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i775.IAuthRemoteDataSource>(
       () => _i940.AuthRemoteDataSourceImpl(
-        gh<_i454.SupabaseClient>(),
         gh<_i620.AuthApiService>(),
+        gh<_i691.IAuthLocalDataSource>(),
       ),
     );
     gh.lazySingleton<_i762.IStoreRemoteDataSource>(

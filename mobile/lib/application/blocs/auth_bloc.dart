@@ -4,6 +4,7 @@ import 'package:injectable/injectable.dart';
 import '../../domain/abs_repositories/i_auth_repository.dart';
 import '../../domain/core/either.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/entities/registration_result_entity.dart';
 import '../../domain/value_objects/email_address.dart';
 import '../../domain/value_objects/full_name.dart';
 import '../../domain/value_objects/password.dart';
@@ -59,15 +60,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(const AuthLoading());
     try {
-      final Either<Failure, User> result = await _repository.register(
-        email: EmailAddress(event.email),
-        password: Password(event.password),
-        fullName: FullName(event.fullName),
-        role: event.role,
-      );
+      final Either<Failure, RegistrationResult> result = await _repository
+          .register(
+            email: EmailAddress(event.email),
+            password: Password(event.password),
+            fullName: FullName(event.fullName),
+            role: event.role,
+          );
       result.fold(
         (Failure failure) => emit(AuthFailure(failure.message)),
-        (User user) => emit(AuthRegistrationSuccess(user)),
+        (RegistrationResult registration) =>
+            emit(AuthRegistrationSuccess(registration)),
       );
     } on FormatException catch (exception) {
       emit(AuthFailure(exception.message));

@@ -8,6 +8,11 @@ BEGIN
         RAISE EXCEPTION 'stores table not found; initialize the schema first';
     END IF;
 
+    -- The API writes the consolidated `address` column. Remove the legacy
+    -- constraint so it does not require old merger columns on new inserts.
+    ALTER TABLE public.stores
+        DROP CONSTRAINT IF EXISTS stores_address_pair_check;
+
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'stores' AND column_name = 'status'

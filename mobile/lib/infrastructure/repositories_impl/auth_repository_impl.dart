@@ -5,6 +5,7 @@ import '../../domain/abs_repositories/i_auth_repository.dart';
 import '../../domain/core/either.dart';
 import '../../domain/core/exceptions/app_exception.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/entities/registration_result_entity.dart';
 import '../../domain/value_objects/email_address.dart';
 import '../../domain/value_objects/full_name.dart';
 import '../../domain/value_objects/password.dart';
@@ -33,19 +34,23 @@ class AuthRepositoryImpl implements IAuthRepository {
   });
 
   @override
-  Future<Either<Failure, User>> register({
+  Future<Either<Failure, RegistrationResult>> register({
     required EmailAddress email,
     required Password password,
     required FullName fullName,
     required UserRole role,
-  }) => _guard<User>(
+  }) => _guard<RegistrationResult>(
     () => _remoteDataSource.register(
       email: email.value,
       password: password.value,
       fullName: fullName.value,
-      role: role,
+      requestedRole: role.apiValue,
     ),
   );
+
+  @override
+  Future<Either<Failure, User>> verifyEmail({required String tokenHash}) =>
+      _guard<User>(() => _remoteDataSource.verifyEmail(tokenHash: tokenHash));
 
   @override
   Future<Either<Failure, bool>> resendConfirmationLink({
@@ -80,40 +85,83 @@ class AuthRepositoryImpl implements IAuthRepository {
     if (exception is UnauthorizedException) {
       return UnauthorizedFailure(exception.message);
     }
-    return ServerFailure(exception.message);
+    return const ServerFailure('Authentication response is invalid.');
   }
 
   Failure _failureFromDio(DioException exception) {
     final int? statusCode = exception.response?.statusCode;
-    final String message = _errorMessage(exception);
-    if (statusCode == 401) {
-      return UnauthorizedFailure(message);
-    }
-    if (statusCode == 400 ||
-        statusCode == 403 ||
-        statusCode == 409 ||
-        statusCode == 422 ||
-        statusCode == 429) {
-      return ValidationFailure(message);
+    final String code = _errorCode(exception.response?.data);
+    switch (code) {
+      case 'EMAIL_ALREADY_REGISTERED':
+        return const ValidationFailure(
+          'Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.',
+        );
+      case 'INVALID_CREDENTIALS':
+        return const UnauthorizedFailure('Email hoặc mật khẩu không đúng.');
+      case 'EMAIL_NOT_VERIFIED':
+        return const UnauthorizedFailure(
+          'Email chưa được xác minh. Hãy mở link trong email trước khi đăng nhập.',
+        );
+      case 'SESSION_INVALID':
+      case 'UNAUTHORIZED':
+      case 'REFRESH_TOKEN_INVALID':
+        return const UnauthorizedFailure(
+          'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        );
+      case 'EMAIL_LINK_INVALID':
+        return const ValidationFailure(
+          'Link xác minh không hợp lệ hoặc đã hết hạn. Hãy yêu cầu gửi link mới.',
+        );
+      case 'VALIDATION_ERROR':
+        return const ValidationFailure(
+          'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.',
+        );
+      case 'RATE_LIMITED':
+      case 'TOO_MANY_REQUESTS':
+        return const ValidationFailure(
+          'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.',
+        );
+      case 'PROFILE_SYNC_FAILED':
+        return const ServerFailure(
+          'Tài khoản đã được xác thực nhưng hồ sơ chưa đồng bộ. Vui lòng thử lại.',
+        );
+      case 'AUTH_PROVIDER_UNAVAILABLE':
+      case 'AUTH_CONFIGURATION_ERROR':
+        return const ServerFailure(
+          'Dịch vụ xác thực đang tạm thời không khả dụng. Vui lòng thử lại sau.',
+        );
     }
     if (statusCode == null &&
         (exception.type == DioExceptionType.connectionError ||
             exception.type == DioExceptionType.connectionTimeout ||
             exception.type == DioExceptionType.receiveTimeout ||
             exception.type == DioExceptionType.sendTimeout)) {
-      return NetworkFailure(message);
+      return const NetworkFailure(
+        'Không thể kết nối máy chủ. Hãy kiểm tra mạng và thử lại.',
+      );
     }
-    return ServerFailure(message);
+    if (statusCode == 400 ||
+        statusCode == 403 ||
+        statusCode == 409 ||
+        statusCode == 422 ||
+        statusCode == 429) {
+      return const ValidationFailure(
+        'Yêu cầu chưa thể xử lý. Vui lòng kiểm tra thông tin và thử lại.',
+      );
+    }
+    return const ServerFailure(
+      'Dịch vụ xác thực gặp sự cố. Vui lòng thử lại sau.',
+    );
   }
 
-  String _errorMessage(DioException exception) {
-    final Object? data = exception.response?.data;
-    if (data is Map<String, dynamic>) {
-      final Object? message = data['message'];
-      if (message is String && message.isNotEmpty) {
-        return message;
-      }
+  String _errorCode(Object? data) {
+    if (data is! Map<String, dynamic>) return '';
+    final Object? code = data['code'];
+    if (code is String) return code;
+    final Object? error = data['error'];
+    if (error is Map<String, dynamic> && error['code'] is String) {
+      return error['code'] as String;
     }
-    return exception.message ?? 'Authentication request failed.';
+    return '';
   }
 }
