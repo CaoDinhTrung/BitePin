@@ -11,13 +11,14 @@ import '../../../domain/entities/discovery_post_entity.dart';
 import '../../../domain/entities/store_entity.dart';
 import '../../../domain/value_objects/media_attachment.dart';
 import '../../../domain/value_objects/store_coordinates.dart';
+import '../../../domain/value_objects/user_role.dart';
 import '../../../domain/abs_repositories/i_store_repository.dart';
 import '../../../infrastructure/core/di/injection.dart';
 import '../../core/design_system.dart';
 
 class DiscoveryPage extends StatefulWidget {
   const DiscoveryPage({super.key, required this.role, required this.onShowMap});
-  final String role;
+  final UserRole role;
   final VoidCallback onShowMap;
 
   @override
@@ -67,7 +68,7 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
         },
         child: Scaffold(
           backgroundColor: context.tokens.background,
-          floatingActionButton: widget.role == 'Customer'
+          floatingActionButton: widget.role == UserRole.customer
               ? FloatingActionButton.extended(
                   onPressed: () => _compose(context),
                   backgroundColor: context.tokens.brand,
@@ -260,10 +261,18 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
     final active = value == selected;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
+      child: CategoryChip(
+        label: label,
+        icon: switch (value) {
+          null => Icons.grid_view_rounded,
+          StoreCategory.food => Icons.restaurant_rounded,
+          StoreCategory.drink => Icons.local_cafe_rounded,
+          StoreCategory.spa => Icons.spa_rounded,
+          StoreCategory.barber => Icons.content_cut_rounded,
+          StoreCategory.nail => Icons.brush_rounded,
+        },
         selected: active,
-        onSelected: (_) {
+        onTap: () {
           _category.value = value;
           context.read<DiscoveryBloc>().add(
             DiscoveryFiltersChanged(
@@ -272,16 +281,6 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
             ),
           );
         },
-        selectedColor: context.tokens.brand,
-        backgroundColor: context.tokens.card,
-        labelStyle: TextStyle(
-          color: active ? Colors.white : context.tokens.textSecondary,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-        side: BorderSide(
-          color: active ? context.tokens.brand : context.tokens.stroke,
-        ),
       ),
     );
   }

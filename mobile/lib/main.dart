@@ -67,6 +67,7 @@ class _BitePinShowcaseAppState extends State<BitePinShowcaseApp> {
             '/app': (BuildContext context) => _AuthenticatedAppGate(
               themeModeNotifier: _themeModeNotifier,
               onLogin: _openApp,
+              onLogout: _openLogin,
             ),
           },
           onGenerateRoute: _routeForIncomingLink,
@@ -102,16 +103,27 @@ class _BitePinShowcaseAppState extends State<BitePinShowcaseApp> {
       (Route<dynamic> route) => false,
     );
   }
+
+  void _openLogin() {
+    final NavigatorState? navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    navigator.pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (Route<dynamic> route) => false,
+    );
+  }
 }
 
 class _AuthenticatedAppGate extends StatefulWidget {
   const _AuthenticatedAppGate({
     required this.themeModeNotifier,
     required this.onLogin,
+    required this.onLogout,
   });
 
   final ValueNotifier<ThemeMode> themeModeNotifier;
   final VoidCallback onLogin;
+  final VoidCallback onLogout;
 
   @override
   State<_AuthenticatedAppGate> createState() => _AuthenticatedAppGateState();
@@ -140,6 +152,7 @@ class _AuthenticatedAppGateState extends State<_AuthenticatedAppGate> {
       return DiscoveryShell(
         user: user,
         themeModeNotifier: widget.themeModeNotifier,
+        onLogout: widget.onLogout,
       );
     },
   );

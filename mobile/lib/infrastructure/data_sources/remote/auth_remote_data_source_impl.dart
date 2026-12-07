@@ -82,10 +82,12 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
   Future<bool> logout() async {
     try {
       await _apiService.logout();
-      return true;
+    } catch (_) {
+      // Local sign-out must complete even when provider revocation is offline.
     } finally {
       await _localDataSource.clearSession();
     }
+    return true;
   }
 
   User _readUser(Object? response) => _userFromData(_responseData(response));

@@ -76,6 +76,6 @@
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Explain why your app needs location access.</string>
+		<string>BitePin dùng vị trí để hiển thị các cửa hàng gần bạn, đặt dấu vị trí trên bản đồ và đưa bản đồ về vị trí hiện tại.</string>
 	</dict>
 </plist>

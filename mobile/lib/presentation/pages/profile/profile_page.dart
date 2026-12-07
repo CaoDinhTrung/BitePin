@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../application/cubits/profile_cubit.dart';
 import '../../../application/cubits/profile_state.dart';
+import '../../../application/blocs/auth_bloc.dart';
+import '../../../application/blocs/auth_event.dart';
 import '../../../domain/entities/profile_entity.dart';
 import '../../../domain/entities/badge_entity.dart' as domain;
 import '../../../domain/entities/store_entity.dart';
@@ -12,8 +14,13 @@ import '../../../infrastructure/core/di/injection.dart';
 import '../../core/design_system.dart';
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key, required this.role});
+  const ProfilePage({
+    super.key,
+    required this.role,
+    required this.themeModeNotifier,
+  });
   final UserRole role;
+  final ValueNotifier<ThemeMode> themeModeNotifier;
 
   @override
   Widget build(BuildContext context) => BlocProvider<ProfileCubit>(
@@ -59,15 +66,22 @@ class ProfilePage extends StatelessWidget {
                         child: _ProfileCover(
                           profile: state.profile!,
                           busy: state.isSaving,
-                          onEdit: (purpose) =>
-                              _pickProfileImage(context, purpose),
-                          onNameEdit: () => _editName(context, state.profile!),
                         ),
                       ),
                       SliverToBoxAdapter(
                         child: role == UserRole.customer
                             ? _CustomerProfile(profile: state.profile!)
                             : _MerchantProfile(profile: state.profile!),
+                      ),
+                      SliverToBoxAdapter(
+                        child: _ProfileFeatureMenu(
+                          themeMode: _selectedThemeMode(context),
+                          onThemeChanged: (mode) =>
+                              themeModeNotifier.value = mode,
+                          onEditProfile: () =>
+                              _editProfileOptions(context, state.profile!),
+                          onLogout: () => _confirmLogout(context),
+                        ),
                       ),
                     ],
                   ),
@@ -94,48 +108,234 @@ class ProfilePage extends StatelessWidget {
   }
 
   Future<void> _editName(BuildContext context, Profile profile) async {
-    final controller = TextEditingController(text: profile.fullName);
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Chỉnh sửa tên'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 100,
-          decoration: const InputDecoration(labelText: 'Tên hiển thị'),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Hủy'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, controller.text.trim()),
-            child: const Text('Lưu'),
-          ),
-        ],
-      ),
+      builder: (_) => _EditProfileNameDialog(initialName: profile.fullName),
     );
-    controller.dispose();
     if (value != null && value.isNotEmpty && context.mounted) {
       await context.read<ProfileCubit>().updateProfile(fullName: value);
     }
   }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Đăng xuất khỏi BitePin?'),
+        content: const Text('Phiên đăng nhập trên thiết bị này sẽ được xóa.'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      context.read<AuthBloc>().add(const LogoutRequested());
+    }
+  }
+
+  ThemeMode _selectedThemeMode(BuildContext context) {
+    final currentMode = themeModeNotifier.value;
+    if (currentMode != ThemeMode.system) return currentMode;
+    return Theme.of(context).brightness == Brightness.dark
+        ? ThemeMode.dark
+        : ThemeMode.light;
+  }
+
+  Future<void> _editProfileOptions(
+    BuildContext context,
+    Profile profile,
+  ) async {
+    final selection = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ListTile(
+            leading: const Icon(Icons.person_outline_rounded),
+            title: const Text('Tên hiển thị'),
+            onTap: () => Navigator.pop(sheetContext, 'name'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_circle_outlined),
+            title: const Text('Ảnh đại diện'),
+            onTap: () => Navigator.pop(sheetContext, 'avatar'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.wallpaper_outlined),
+            title: const Text('Ảnh bìa'),
+            onTap: () => Navigator.pop(sheetContext, 'cover'),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+    if (!context.mounted || selection == null) return;
+    if (selection == 'name') {
+      await _editName(context, profile);
+    } else {
+      await _pickProfileImage(context, selection);
+    }
+  }
+}
+
+class _ProfileFeatureMenu extends StatelessWidget {
+  const _ProfileFeatureMenu({
+    required this.themeMode,
+    required this.onThemeChanged,
+    required this.onEditProfile,
+    required this.onLogout,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final VoidCallback onEditProfile;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(18, 0, 18, 32),
+    padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+    decoration: BoxDecoration(
+      color: context.tokens.card,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: context.tokens.stroke),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'TÍNH NĂNG',
+          style: TextStyle(
+            color: context.tokens.textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: context.tokens.card,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.manage_accounts_outlined,
+              color: context.tokens.brand,
+            ),
+            title: const Text('Chỉnh sửa hồ sơ'),
+            subtitle: Text(
+              'Cập nhật tên hiển thị và hình ảnh',
+              style: TextStyle(color: context.tokens.textSecondary),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: onEditProfile,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Icon(
+              themeMode == ThemeMode.dark
+                  ? Icons.dark_mode_outlined
+                  : Icons.light_mode_outlined,
+              color: context.tokens.brand,
+            ),
+            const SizedBox(width: 12),
+            Text('Giao diện', style: Theme.of(context).textTheme.titleMedium),
+          ],
+        ),
+        const SizedBox(height: 10),
+        AnimatedPillSwitch<ThemeMode>(
+          value: themeMode,
+          options: const <PillOption<ThemeMode>>[
+            PillOption(
+              value: ThemeMode.light,
+              label: 'Sáng',
+              icon: Icons.light_mode_outlined,
+            ),
+            PillOption(
+              value: ThemeMode.dark,
+              label: 'Tối',
+              icon: Icons.dark_mode_outlined,
+            ),
+          ],
+          onChanged: onThemeChanged,
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: context.tokens.card,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.logout_rounded, color: context.tokens.failure),
+            title: Text(
+              'Đăng xuất',
+              style: TextStyle(
+                color: context.tokens.failure,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            onTap: onLogout,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _EditProfileNameDialog extends StatefulWidget {
+  const _EditProfileNameDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_EditProfileNameDialog> createState() => _EditProfileNameDialogState();
+}
+
+class _EditProfileNameDialogState extends State<_EditProfileNameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialName,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Chỉnh sửa tên'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      maxLength: 100,
+      decoration: const InputDecoration(labelText: 'Tên hiển thị'),
+    ),
+    actions: <Widget>[
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Hủy'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _controller.text.trim()),
+        child: const Text('Lưu'),
+      ),
+    ],
+  );
 }
 
 class _ProfileCover extends StatelessWidget {
-  const _ProfileCover({
-    required this.profile,
-    required this.busy,
-    required this.onEdit,
-    required this.onNameEdit,
-  });
+  const _ProfileCover({required this.profile, required this.busy});
   final Profile profile;
   final bool busy;
-  final ValueChanged<String> onEdit;
-  final VoidCallback onNameEdit;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -148,7 +348,7 @@ class _ProfileCover extends StatelessWidget {
               ? Image.network(
                   profile.coverUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
+                  errorBuilder: (_, _, _) =>
                       ColoredBox(color: context.tokens.brandSoft),
                 )
               : ColoredBox(color: context.tokens.brandSoft),
@@ -168,55 +368,31 @@ class _ProfileCover extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: 12,
-          right: 16,
-          child: _roundButton(
-            context,
-            Icons.edit_outlined,
-            'Chỉnh sửa ảnh bìa',
-            () => onEdit('cover'),
-          ),
-        ),
-        Positioned(
           left: 20,
           right: 20,
           bottom: 0,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Stack(
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 43,
-                    backgroundColor: context.tokens.card,
-                    child: CircleAvatar(
-                      radius: 39,
-                      backgroundColor: context.tokens.brandSoft,
-                      backgroundImage: profile.avatarUrl.isNotEmpty
-                          ? NetworkImage(profile.avatarUrl)
-                          : null,
-                      child: profile.avatarUrl.isEmpty
-                          ? Icon(
-                              profile.role == UserRole.customer
-                                  ? Icons.person_rounded
-                                  : Icons.storefront_rounded,
-                              size: 40,
-                              color: context.tokens.brand,
-                            )
-                          : null,
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: _roundButton(
-                      context,
-                      Icons.camera_alt_outlined,
-                      'Chỉnh sửa ảnh đại diện',
-                      () => onEdit('avatar'),
-                    ),
-                  ),
-                ],
+              CircleAvatar(
+                radius: 43,
+                backgroundColor: context.tokens.card,
+                child: CircleAvatar(
+                  radius: 39,
+                  backgroundColor: context.tokens.brandSoft,
+                  backgroundImage: profile.avatarUrl.isNotEmpty
+                      ? NetworkImage(profile.avatarUrl)
+                      : null,
+                  child: profile.avatarUrl.isEmpty
+                      ? Icon(
+                          profile.role == UserRole.customer
+                              ? Icons.person_rounded
+                              : Icons.storefront_rounded,
+                          size: 40,
+                          color: context.tokens.brand,
+                        )
+                      : null,
+                ),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -225,31 +401,17 @@ class _ProfileCover extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              profile.fullName.isEmpty
-                                  ? profile.email
-                                  : profile.fullName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: onNameEdit,
-                            icon: const Icon(
-                              Icons.edit,
-                              size: 17,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        profile.fullName.isEmpty
+                            ? profile.email
+                            : profile.fullName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       Text(
                         profile.email,
@@ -275,27 +437,6 @@ class _ProfileCover extends StatelessWidget {
             child: LinearProgressIndicator(),
           ),
       ],
-    ),
-  );
-
-  Widget _roundButton(
-    BuildContext context,
-    IconData icon,
-    String tooltip,
-    VoidCallback callback,
-  ) => Tooltip(
-    message: tooltip,
-    child: Material(
-      color: Colors.black.withValues(alpha: .36),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: callback,
-        child: Padding(
-          padding: const EdgeInsets.all(9),
-          child: Icon(icon, size: 17, color: Colors.white),
-        ),
-      ),
     ),
   );
 }
@@ -424,7 +565,7 @@ class _BadgeCard extends StatelessWidget {
                       child: Image.network(
                         badge.iconUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Icon(
+                        errorBuilder: (_, _, _) => Icon(
                           Icons.workspace_premium_rounded,
                           color: context.tokens.brand,
                         ),
@@ -565,7 +706,7 @@ class _StoreCard extends StatelessWidget {
                   child: Image.network(
                     store.thumbnailUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Icon(
+                    errorBuilder: (_, _, _) => Icon(
                       Icons.storefront_rounded,
                       color: context.tokens.brand,
                     ),

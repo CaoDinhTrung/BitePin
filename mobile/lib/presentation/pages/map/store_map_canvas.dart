@@ -11,6 +11,26 @@ import 'store_ui.dart';
 const double mapCenterLat = 10.796;
 const double mapCenterLon = 106.628;
 
+class MapCanvasController {
+  MapboxMap? _map;
+
+  Future<void> zoomBy(double amount) async {
+    final map = _map;
+    if (map == null) return;
+    final camera = await map.getCameraState();
+    await map.setCamera(CameraOptions(zoom: camera.zoom + amount));
+  }
+
+  Future<void> recenter(double latitude, double longitude) async {
+    await _map?.setCamera(
+      CameraOptions(
+        center: Point(coordinates: Position(longitude, latitude)),
+        zoom: 15,
+      ),
+    );
+  }
+}
+
 class StoreMapCanvas extends StatefulWidget {
   const StoreMapCanvas({
     super.key,
@@ -19,6 +39,8 @@ class StoreMapCanvas extends StatefulWidget {
     this.onLocationPicked,
     this.pickedLocation,
     this.onViewportChanged,
+    this.controller,
+    this.userLocation,
   });
   final List<Store> stores;
   final ValueChanged<Store>? onStoreTap;
@@ -26,6 +48,8 @@ class StoreMapCanvas extends StatefulWidget {
   final (double, double)? pickedLocation;
   final void Function(StoreCoordinates southWest, StoreCoordinates northEast)?
   onViewportChanged;
+  final MapCanvasController? controller;
+  final (double, double)? userLocation;
   @override
   State<StoreMapCanvas> createState() => _StoreMapCanvasState();
 }
@@ -34,7 +58,7 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
   final ValueNotifier<Map<String, Offset>> _positions = ValueNotifier({});
   MapboxMap? _map;
   int _revision = 0;
-  bool _layoutReady = false;
+  final ValueNotifier<bool> _layoutReady = ValueNotifier<bool>(false);
   bool get _useMapbox {
     final token = dotenv.maybeGet('MAPBOX_PUBLIC_TOKEN') ?? '';
     return token.startsWith('pk.') &&
@@ -49,7 +73,7 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() => _layoutReady = true);
+      _layoutReady.value = true;
     });
   }
 
@@ -69,6 +93,8 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
           Point(coordinates: Position(store.longitude, store.latitude)),
         if (widget.pickedLocation case final location?)
           Point(coordinates: Position(location.$2, location.$1)),
+        if (widget.userLocation case final location?)
+          Point(coordinates: Position(location.$2, location.$1)),
       ];
       final pixels = await map.pixelsForCoordinates(points);
       if (!mounted || revision != _revision) return;
@@ -76,7 +102,19 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
         for (var i = 0; i < widget.stores.length; i++)
           widget.stores[i].id: Offset(pixels[i].x, pixels[i].y),
         if (widget.pickedLocation != null)
-          '_picked': Offset(pixels.last.x, pixels.last.y),
+          '_picked': Offset(
+            pixels[widget.stores.length].x,
+            pixels[widget.stores.length].y,
+          ),
+        if (widget.userLocation != null)
+          '_user': Offset(
+            pixels[widget.stores.length +
+                    (widget.pickedLocation == null ? 0 : 1)]
+                .x,
+            pixels[widget.stores.length +
+                    (widget.pickedLocation == null ? 0 : 1)]
+                .y,
+          ),
       };
     } catch (_) {
       // The map may not be ready yet; the next camera event will retry.
@@ -120,6 +158,10 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
   @override
   void dispose() {
     _revision++;
+    _layoutReady.dispose();
+    if (identical(widget.controller?._map, _map)) {
+      widget.controller?._map = null;
+    }
     _positions.dispose();
     super.dispose();
   }
@@ -127,133 +169,170 @@ class _StoreMapCanvasState extends State<StoreMapCanvas> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final hasUsableSize =
-            constraints.hasBoundedWidth &&
-            constraints.hasBoundedHeight &&
-            size.width >= 1 &&
-            size.height >= 1;
-        final mapboxReady = _useMapbox && _layoutReady && hasUsableSize;
-        Offset fallbackPoint(double lat, double lon) => Offset(
-          size.width / 2 + (lon - mapCenterLon) * size.width / .025,
-          size.height / 2 - (lat - mapCenterLat) * size.height / .025,
-        );
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            if (mapboxReady)
-              MapWidget(
-                key: ValueKey(dark),
-                styleUri: dark
-                    ? MapboxStyles.DARK
-                    : MapboxStyles.MAPBOX_STREETS,
-                viewport: CameraViewportState(
-                  center: Point(
-                    coordinates: Position(mapCenterLon, mapCenterLat),
+    return ValueListenableBuilder<bool>(
+      valueListenable: _layoutReady,
+      builder: (context, layoutReady, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          final hasUsableSize =
+              constraints.hasBoundedWidth &&
+              constraints.hasBoundedHeight &&
+              size.width >= 1 &&
+              size.height >= 1;
+          final mapboxReady = _useMapbox && layoutReady && hasUsableSize;
+          Offset fallbackPoint(double lat, double lon) => Offset(
+            size.width / 2 + (lon - mapCenterLon) * size.width / .025,
+            size.height / 2 - (lat - mapCenterLat) * size.height / .025,
+          );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (mapboxReady)
+                MapWidget(
+                  key: ValueKey(dark),
+                  styleUri: dark
+                      ? MapboxStyles.DARK
+                      : MapboxStyles.MAPBOX_STREETS,
+                  viewport: CameraViewportState(
+                    center: Point(
+                      coordinates: Position(mapCenterLon, mapCenterLat),
+                    ),
+                    zoom: 14,
                   ),
-                  zoom: 14,
-                ),
-                onMapCreated: (map) {
-                  _map = map;
-                  unawaited(_project());
-                  unawaited(_reportViewport(size));
-                },
-                onCameraChangeListener: (_) => unawaited(_project()),
-                onMapIdleListener: (_) {
-                  unawaited(_project());
-                  unawaited(_reportViewport(size));
-                },
-              )
-            else
-              CustomPaint(painter: _MapPainter(dark)),
-            if (widget.onLocationPicked != null)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTapUp: (details) async {
-                    final offset = details.localPosition;
-                    if (mapboxReady && _map != null) {
-                      final point = await _map!.coordinateForPixel(
-                        ScreenCoordinate(x: offset.dx, y: offset.dy),
-                      );
-                      widget.onLocationPicked?.call(
-                        point.coordinates.lat.toDouble(),
-                        point.coordinates.lng.toDouble(),
-                      );
-                    } else {
-                      widget.onLocationPicked?.call(
-                        mapCenterLat -
-                            (offset.dy - size.height / 2) * .025 / size.height,
-                        mapCenterLon +
-                            (offset.dx - size.width / 2) * .025 / size.width,
-                      );
-                    }
+                  onMapCreated: (map) {
+                    _map = map;
+                    widget.controller?._map = map;
+                    unawaited(_project());
+                    unawaited(_reportViewport(size));
                   },
+                  onCameraChangeListener: (_) => unawaited(_project()),
+                  onMapIdleListener: (_) {
+                    unawaited(_project());
+                    unawaited(_reportViewport(size));
+                  },
+                )
+              else
+                CustomPaint(painter: _MapPainter(dark)),
+              if (widget.onLocationPicked != null)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTapUp: (details) async {
+                      final offset = details.localPosition;
+                      if (mapboxReady && _map != null) {
+                        final point = await _map!.coordinateForPixel(
+                          ScreenCoordinate(x: offset.dx, y: offset.dy),
+                        );
+                        widget.onLocationPicked?.call(
+                          point.coordinates.lat.toDouble(),
+                          point.coordinates.lng.toDouble(),
+                        );
+                      } else {
+                        widget.onLocationPicked?.call(
+                          mapCenterLat -
+                              (offset.dy - size.height / 2) *
+                                  .025 /
+                                  size.height,
+                          mapCenterLon +
+                              (offset.dx - size.width / 2) * .025 / size.width,
+                        );
+                      }
+                    },
+                  ),
                 ),
+              ValueListenableBuilder<Map<String, Offset>>(
+                valueListenable: _positions,
+                builder: (context, positions, _) {
+                  return Stack(
+                    children: [
+                      for (final store in widget.stores)
+                        if ((mapboxReady
+                                ? positions[store.id]
+                                : fallbackPoint(
+                                    store.latitude,
+                                    store.longitude,
+                                  ))
+                            case final offset?)
+                          Positioned(
+                            left: offset.dx - 22,
+                            top: offset.dy - 42,
+                            child: _MapPin(
+                              store: store,
+                              onTap: () => widget.onStoreTap?.call(store),
+                            ),
+                          ),
+                      if (widget.pickedLocation case final point?)
+                        if ((mapboxReady
+                                ? positions['_picked']
+                                : fallbackPoint(point.$1, point.$2))
+                            case final offset?)
+                          Positioned(
+                            left: offset.dx - 18,
+                            top: offset.dy - 36,
+                            child: Icon(
+                              Icons.location_on_rounded,
+                              size: 38,
+                              color: context.tokens.brand,
+                            ),
+                          ),
+                      if (widget.userLocation case final location?)
+                        if ((mapboxReady
+                                ? positions['_user']
+                                : fallbackPoint(location.$1, location.$2))
+                            case final offset?)
+                          Positioned(
+                            left: offset.dx - 14,
+                            top: offset.dy - 14,
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.blue,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 4,
+                                ),
+                                boxShadow: <BoxShadow>[
+                                  BoxShadow(
+                                    color: Colors.blue.withValues(alpha: .35),
+                                    blurRadius: 12,
+                                    spreadRadius: 4,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                    ],
+                  );
+                },
               ),
-            ValueListenableBuilder<Map<String, Offset>>(
-              valueListenable: _positions,
-              builder: (context, positions, _) {
-                return Stack(
-                  children: [
-                    for (final store in widget.stores)
-                      if ((mapboxReady
-                              ? positions[store.id]
-                              : fallbackPoint(store.latitude, store.longitude))
-                          case final offset?)
-                        Positioned(
-                          left: offset.dx - 22,
-                          top: offset.dy - 42,
-                          child: _MapPin(
-                            store: store,
-                            onTap: () => widget.onStoreTap?.call(store),
-                          ),
-                        ),
-                    if (widget.pickedLocation case final point?)
-                      if ((mapboxReady
-                              ? positions['_picked']
-                              : fallbackPoint(point.$1, point.$2))
-                          case final offset?)
-                        Positioned(
-                          left: offset.dx - 18,
-                          top: offset.dy - 36,
-                          child: Icon(
-                            Icons.location_on_rounded,
-                            size: 38,
-                            color: context.tokens.brand,
-                          ),
-                        ),
-                  ],
-                );
-              },
-            ),
-            if (!_useMapbox)
-              Positioned(
-                left: 12,
-                bottom: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.tokens.card.withValues(alpha: .85),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    'Bản đồ mô phỏng · Tân Phú',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: context.tokens.textSecondary,
+              if (!_useMapbox)
+                Positioned(
+                  left: 12,
+                  bottom: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.tokens.card.withValues(alpha: .85),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'Bản đồ mô phỏng · Tân Phú',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: context.tokens.textSecondary,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }
